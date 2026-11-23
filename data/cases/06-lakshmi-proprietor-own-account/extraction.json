@@ -1,0 +1,32 @@
+{
+  "documents": [
+    {
+      "slot": "gst_certificate",
+      "detectedType": "gst_certificate",
+      "confidence": 0.97,
+      "fields": {
+        "gstin": "29BQKPN6630D1ZO",
+        "legalName": "LAKSHMI NARAYAN"
+      }
+    },
+    {
+      "slot": "bank_proof",
+      "detectedType": "cancelled_cheque",
+      "confidence": 0.95,
+      "fields": {
+        "accountHolder": "LAKSHMI NARAYAN",
+        "accountNumber": "1234567890123",
+        "ifsc": "CNRB0002211"
+      }
+    },
+    {
+      "slot": "pan_proof",
+      "detectedType": "pan_card",
+      "confidence": 0.96,
+      "fields": {
+        "pan": "BQKPN6630D",
+        "name": "LAKSHMI NARAYAN"
+      }
+    }
+  ]
+}

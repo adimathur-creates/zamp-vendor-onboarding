@@ -1,0 +1,32 @@
+{
+  "documents": [
+    {
+      "slot": "gst_certificate",
+      "detectedType": "gst_certificate",
+      "confidence": 0.97,
+      "fields": {
+        "gstin": "29AAGCG4417B1ZV",
+        "legalName": "GLOBEX IMPEX PRIVATE LIMITED"
+      }
+    },
+    {
+      "slot": "bank_proof",
+      "detectedType": "cancelled_cheque",
+      "confidence": 0.95,
+      "fields": {
+        "accountHolder": "GLOBEX IMPEX PVT LTD",
+        "accountNumber": "77001234501",
+        "ifsc": "YESB0000123"
+      }
+    },
+    {
+      "slot": "pan_proof",
+      "detectedType": "pan_card",
+      "confidence": 0.96,
+      "fields": {
+        "pan": "AAGCG4417B",
+        "name": "GLOBEX IMPEX PRIVATE LIMITED"
+      }
+    }
+  ]
+}

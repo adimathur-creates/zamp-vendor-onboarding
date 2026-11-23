@@ -1,0 +1,32 @@
+{
+  "documents": [
+    {
+      "slot": "gst_certificate",
+      "detectedType": "gst_certificate",
+      "confidence": 0.97,
+      "fields": {
+        "gstin": "29AAQFB2290L1ZW",
+        "legalName": "BRIGHTLINE PRINT STUDIO LLP"
+      }
+    },
+    {
+      "slot": "bank_proof",
+      "detectedType": "cancelled_cheque",
+      "confidence": 0.95,
+      "fields": {
+        "accountHolder": "BRIGHTLINE PRINT STUDIO LLP",
+        "accountNumber": "000405112233",
+        "ifsc": "ICIC0000004"
+      }
+    },
+    {
+      "slot": "pan_proof",
+      "detectedType": "pan_card",
+      "confidence": 0.96,
+      "fields": {
+        "pan": "AAQFB2290L",
+        "name": "BRIGHTLINE PRINT STUDIO LLP"
+      }
+    }
+  ]
+}

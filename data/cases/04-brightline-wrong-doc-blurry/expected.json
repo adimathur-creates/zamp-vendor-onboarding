@@ -1,0 +1,5 @@
+{
+  "status": "pending_vendor",
+  "title": "Brightline Print — wrong document in the bank slot, blurry PAN",
+  "why": "The AI identifies the document type; low confidence means ask, never guess."
+}

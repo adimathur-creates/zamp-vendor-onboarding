@@ -1,0 +1,13 @@
+{
+  "country": "India",
+  "contactEmail": "accounts@example.com",
+  "state": "Karnataka",
+  "legalName": "Lakshmi Tailoring Works",
+  "entityType": "proprietorship",
+  "address": "Shop 4, Jayanagar 4th Block, Bengaluru 560011",
+  "pan": "BQKPN6630D",
+  "gstin": "29BQKPN6630D1ZO",
+  "bankAccountNumber": "1234567890123",
+  "ifsc": "CNRB0002211",
+  "bankAccountHolder": "Lakshmi Narayan"
+}

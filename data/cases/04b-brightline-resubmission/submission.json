@@ -1,0 +1,13 @@
+{
+  "country": "India",
+  "contactEmail": "accounts@example.com",
+  "state": "Karnataka",
+  "legalName": "Brightline Print Studio LLP",
+  "entityType": "llp",
+  "address": "12, Church Street, Bengaluru 560001",
+  "pan": "AAQFB2290L",
+  "gstin": "29AAQFB2290L1ZW",
+  "bankAccountNumber": "000405112233",
+  "ifsc": "ICIC0000004",
+  "bankAccountHolder": "Brightline Print Studio LLP"
+}

@@ -1,0 +1,5 @@
+{
+  "status": "pending_review",
+  "title": "Apex Facility — bank account already used by another vendor",
+  "why": "Checks the company's own vendor master, not just the submission. Shared account + different PAN is a shell-vendor pattern."
+}

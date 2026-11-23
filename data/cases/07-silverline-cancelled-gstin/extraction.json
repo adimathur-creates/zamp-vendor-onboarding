@@ -1,0 +1,32 @@
+{
+  "documents": [
+    {
+      "slot": "gst_certificate",
+      "detectedType": "gst_certificate",
+      "confidence": 0.97,
+      "fields": {
+        "gstin": "29AAKCS9054P1ZB",
+        "legalName": "SILVERLINE TRADERS PRIVATE LIMITED"
+      }
+    },
+    {
+      "slot": "bank_proof",
+      "detectedType": "cancelled_cheque",
+      "confidence": 0.95,
+      "fields": {
+        "accountHolder": "SILVERLINE TRADERS PVT LTD",
+        "accountNumber": "60123456789",
+        "ifsc": "KKBK0008040"
+      }
+    },
+    {
+      "slot": "pan_proof",
+      "detectedType": "pan_card",
+      "confidence": 0.96,
+      "fields": {
+        "pan": "AAKCS9054P",
+        "name": "SILVERLINE TRADERS PRIVATE LIMITED"
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "status": "pending_vendor",
+  "title": "Kaveri Agro — tax IDs that look fine alone but disagree",
+  "why": "Each ID passes its own format check; only cross-checking shows a swapped-digit PAN and a Maharashtra GSTIN for a Karnataka address."
+}

@@ -1,0 +1,32 @@
+{
+  "documents": [
+    {
+      "slot": "gst_certificate",
+      "detectedType": "gst_certificate",
+      "confidence": 0.97,
+      "fields": {
+        "gstin": "27AAECK5512H1ZN",
+        "legalName": "KAVERI AGRO FOODS PRIVATE LIMITED"
+      }
+    },
+    {
+      "slot": "bank_proof",
+      "detectedType": "cancelled_cheque",
+      "confidence": 0.95,
+      "fields": {
+        "accountHolder": "KAVERI AGRO FOODS PVT LTD",
+        "accountNumber": "30981245006",
+        "ifsc": "SBIN0040123"
+      }
+    },
+    {
+      "slot": "pan_proof",
+      "detectedType": "pan_card",
+      "confidence": 0.96,
+      "fields": {
+        "pan": "AAECK5512H",
+        "name": "KAVERI AGRO FOODS PRIVATE LIMITED"
+      }
+    }
+  ]
+}

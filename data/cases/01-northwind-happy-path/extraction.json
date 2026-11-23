@@ -1,0 +1,32 @@
+{
+  "documents": [
+    {
+      "slot": "gst_certificate",
+      "detectedType": "gst_certificate",
+      "confidence": 0.97,
+      "fields": {
+        "gstin": "29AABCN4821Q1ZY",
+        "legalName": "NORTHWIND LOGISTICS PRIVATE LIMITED"
+      }
+    },
+    {
+      "slot": "bank_proof",
+      "detectedType": "cancelled_cheque",
+      "confidence": 0.95,
+      "fields": {
+        "accountHolder": "NORTHWIND LOGISTICS PVT. LTD.",
+        "accountNumber": "50200012345678",
+        "ifsc": "HDFC0001234"
+      }
+    },
+    {
+      "slot": "pan_proof",
+      "detectedType": "pan_card",
+      "confidence": 0.96,
+      "fields": {
+        "pan": "AABCN4821Q",
+        "name": "NORTHWIND LOGISTICS PRIVATE LIMITED"
+      }
+    }
+  ]
+}

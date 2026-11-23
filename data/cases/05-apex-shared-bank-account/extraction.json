@@ -1,0 +1,32 @@
+{
+  "documents": [
+    {
+      "slot": "gst_certificate",
+      "detectedType": "gst_certificate",
+      "confidence": 0.97,
+      "fields": {
+        "gstin": "29AAFCA6618R1ZY",
+        "legalName": "APEX FACILITY SERVICES PRIVATE LIMITED"
+      }
+    },
+    {
+      "slot": "bank_proof",
+      "detectedType": "cancelled_cheque",
+      "confidence": 0.95,
+      "fields": {
+        "accountHolder": "APEX FACILITY SERVICES PVT LTD",
+        "accountNumber": "918020045671234",
+        "ifsc": "UTIB0000412"
+      }
+    },
+    {
+      "slot": "pan_proof",
+      "detectedType": "pan_card",
+      "confidence": 0.96,
+      "fields": {
+        "pan": "AAFCA6618R",
+        "name": "APEX FACILITY SERVICES PRIVATE LIMITED"
+      }
+    }
+  ]
+}

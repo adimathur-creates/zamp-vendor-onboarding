@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vendor Onboarding — AI reads, rules decide
 
-## Getting Started
+A working vendor onboarding process for a mid-size Indian company. A vendor submits a form and three documents.
+AI reads the documents. Fourteen written rules decide: **approved**, **pending (vendor fixes)**, **pending (a person reviews)** or **rejected**,
+with the evidence behind every decision.
 
-First, run the development server:
+Built for Zamp's AI Solutions case study (PS-2).
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm test            # unit tests + every test case + hostile-input tests
+npm run report      # test report: each case, expected vs actual, and why
+npm run report -- --detail   # the same, with every flagged check's evidence
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where things are
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| File | What it is |
+| --- | --- |
+| `CLAUDE.md` | The spec. Inputs, the 14 checks, the decision table, the test cases |
+| `DECISIONS.md` | Every design choice and the reason for it |
+| `lib/checks.ts` | **All the rules, in one file** |
+| `lib/decide.ts` | The decision table: most severe outcome wins |
+| `lib/validators.ts` | PAN, GSTIN (with its real check digit), IFSC, state codes |
+| `lib/names.ts` | Name cleaning and matching ("PVT. LTD." = "Private Limited") |
+| `lib/messages.ts` | Vendor email drafts and internal reviewer notes |
+| `data/reference.json` | Simulated vendor master, GST registry and watchlist (all fictional) |
+| `data/cases/` | 9 test cases: form, what the AI read, expected result, specimen documents |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Status
 
-## Learn More
+- [x] Rules engine, decision table, 9 test cases, hostile-input tests (20/20 passing)
+- [ ] AI document reading (Claude API, JSON schema, confidence scores)
+- [ ] Web app: submit, live run view, decision card, dashboard
+- [ ] Deployed link
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+All companies, PANs, GSTINs and account numbers in this repo are fictional. Specimen documents are stamped "SPECIMEN - TEST DATA".

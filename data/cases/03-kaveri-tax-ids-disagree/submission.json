@@ -1,0 +1,13 @@
+{
+  "country": "India",
+  "contactEmail": "accounts@example.com",
+  "state": "Karnataka",
+  "legalName": "Kaveri Agro Foods Private Limited",
+  "entityType": "private_limited",
+  "address": "88, Mysore Road, Bengaluru 560026",
+  "pan": "AAECK5521H",
+  "gstin": "27AAECK5512H1ZN",
+  "bankAccountNumber": "30981245006",
+  "ifsc": "SBIN0040123",
+  "bankAccountHolder": "Kaveri Agro Foods Pvt Ltd"
+}

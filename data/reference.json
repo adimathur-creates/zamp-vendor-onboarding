@@ -1,0 +1,131 @@
+{
+  "vendorMaster": [
+    {
+      "vendorId": "V-1001",
+      "legalName": "Coastal Freight Carriers Private Limited",
+      "pan": "AABCC1182E",
+      "bankAccountNumber": "50100088812345",
+      "ifsc": "HDFC0000240"
+    },
+    {
+      "vendorId": "V-1007",
+      "legalName": "Greenleaf Office Supplies",
+      "pan": "ARVPM4410K",
+      "bankAccountNumber": "10022334455",
+      "ifsc": "SBIN0001234"
+    },
+    {
+      "vendorId": "V-1013",
+      "legalName": "Pixelcraft Design Studio LLP",
+      "pan": "AAPFP7763N",
+      "bankAccountNumber": "002101556677",
+      "ifsc": "ICIC0000021"
+    },
+    {
+      "vendorId": "V-1021",
+      "legalName": "Metro Security Services Private Limited",
+      "pan": "AAECM2230D",
+      "bankAccountNumber": "919020011223344",
+      "ifsc": "UTIB0000101"
+    },
+    {
+      "vendorId": "V-1030",
+      "legalName": "Saffron Catering Co",
+      "pan": "AAJFS5521G",
+      "bankAccountNumber": "3344556677",
+      "ifsc": "KKBK0008001"
+    },
+    {
+      "vendorId": "V-1042",
+      "legalName": "Orbit Cleaning Co",
+      "pan": "AAJFO3307C",
+      "bankAccountNumber": "918020045671234",
+      "ifsc": "UTIB0000412"
+    },
+    {
+      "vendorId": "V-1055",
+      "legalName": "Northern Lights Electricals",
+      "pan": "BXTPS8812L",
+      "bankAccountNumber": "52010099887766",
+      "ifsc": "HDFC0002020"
+    },
+    {
+      "vendorId": "V-1061",
+      "legalName": "Bluewave IT Solutions Private Limited",
+      "pan": "AADCB9031F",
+      "bankAccountNumber": "123412341234",
+      "ifsc": "CNRB0000101"
+    }
+  ],
+  "gstRegistry": [
+    {
+      "gstin": "29AABCN4821Q1ZY",
+      "legalName": "Northwind Logistics Private Limited",
+      "status": "active",
+      "state": "Karnataka"
+    },
+    {
+      "gstin": "29AADCS7314M1ZX",
+      "legalName": "Sunrise Packaging Private Limited",
+      "status": "active",
+      "state": "Karnataka"
+    },
+    {
+      "gstin": "27AAECK5512H1ZN",
+      "legalName": "Kaveri Agro Foods Private Limited",
+      "status": "active",
+      "state": "Maharashtra"
+    },
+    {
+      "gstin": "29AAQFB2290L1ZW",
+      "legalName": "Brightline Print Studio LLP",
+      "status": "active",
+      "state": "Karnataka"
+    },
+    {
+      "gstin": "29AAFCA6618R1ZY",
+      "legalName": "Apex Facility Services Private Limited",
+      "status": "active",
+      "state": "Karnataka"
+    },
+    {
+      "gstin": "29BQKPN6630D1ZO",
+      "legalName": "Lakshmi Narayan",
+      "tradeName": "Lakshmi Tailoring Works",
+      "status": "active",
+      "state": "Karnataka"
+    },
+    {
+      "gstin": "29AAKCS9054P1ZB",
+      "legalName": "Silverline Traders Private Limited",
+      "status": "cancelled",
+      "state": "Karnataka"
+    },
+    {
+      "gstin": "29AAGCG4417B1ZV",
+      "legalName": "Globex Impex Private Limited",
+      "status": "active",
+      "state": "Karnataka"
+    }
+  ],
+  "watchlist": [
+    {
+      "name": "Glovex Impex",
+      "reason": "fictional sanctions list entry for testing"
+    },
+    {
+      "name": "Red Harbour Shipping",
+      "reason": "fictional sanctions list entry for testing"
+    },
+    {
+      "name": "Northstar Bullion Traders",
+      "reason": "fictional adverse-media entry for testing"
+    }
+  ],
+  "blockedPans": [
+    {
+      "pan": "AAHCK7720M",
+      "reason": "fictional: offboarded in 2025 after duplicate-invoice fraud"
+    }
+  ]
+}

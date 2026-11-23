@@ -1,0 +1,5 @@
+{
+  "status": "pending_review",
+  "title": "Globex Impex — name close to a watchlist entry",
+  "why": "Name screening has false positives, so a near match goes to a person instead of an automatic rejection."
+}

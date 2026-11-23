@@ -1,0 +1,13 @@
+{
+  "country": "India",
+  "contactEmail": "accounts@example.com",
+  "state": "Karnataka",
+  "legalName": "Globex Impex Private Limited",
+  "entityType": "private_limited",
+  "address": "3rd Floor, Whitefield, Bengaluru 560066",
+  "pan": "AAGCG4417B",
+  "gstin": "29AAGCG4417B1ZV",
+  "bankAccountNumber": "77001234501",
+  "ifsc": "YESB0000123",
+  "bankAccountHolder": "Globex Impex Pvt Ltd"
+}

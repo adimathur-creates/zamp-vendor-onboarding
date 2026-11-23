@@ -1,0 +1,13 @@
+{
+  "country": "India",
+  "contactEmail": "accounts@example.com",
+  "state": "Karnataka",
+  "legalName": "Silverline Traders Private Limited",
+  "entityType": "private_limited",
+  "address": "201, Avenue Road, Bengaluru 560002",
+  "pan": "AAKCS9054P",
+  "gstin": "29AAKCS9054P1ZB",
+  "bankAccountNumber": "60123456789",
+  "ifsc": "KKBK0008040",
+  "bankAccountHolder": "Silverline Traders Pvt Ltd"
+}

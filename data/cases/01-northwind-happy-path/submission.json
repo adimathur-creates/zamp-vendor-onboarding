@@ -1,0 +1,13 @@
+{
+  "country": "India",
+  "contactEmail": "accounts@example.com",
+  "state": "Karnataka",
+  "legalName": "Northwind Logistics Private Limited",
+  "entityType": "private_limited",
+  "address": "42, 2nd Cross, Indiranagar, Bengaluru 560038",
+  "pan": "AABCN4821Q",
+  "gstin": "29AABCN4821Q1ZY",
+  "bankAccountNumber": "50200012345678",
+  "ifsc": "HDFC0001234",
+  "bankAccountHolder": "Northwind Logistics Pvt Ltd"
+}
