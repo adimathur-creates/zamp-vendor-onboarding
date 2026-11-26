@@ -31,9 +31,22 @@ npm run report -- --detail   # the same, with every flagged check's evidence
 
 ## Status
 
-- [x] Rules engine, decision table, 9 test cases, hostile-input tests (20/20 passing)
-- [ ] AI document reading (Claude API, JSON schema, confidence scores)
-- [ ] Web app: submit, live run view, decision card, dashboard
+- [x] Rules engine, decision table, 9 test cases, hostile-input tests
+- [x] AI document reading (Claude API, strict JSON schema, timeout, retry, safe fallback), tested with a fake client
+- [x] Web app: submit, live run view, decision card, vendor email, reviewer override, resubmission loop, dashboard, How it works
+- [x] 26/26 tests passing; 9/9 cases pass end to end through the live API
+- [ ] Real Claude reading switched on (needs `ANTHROPIC_API_KEY`)
+- [ ] Run history in Supabase, so it survives on the hosted link
 - [ ] Deployed link
+
+## Run the app locally
+
+```bash
+cp .env.example .env.local   # then paste your Claude API key into .env.local
+npm run dev                  # open http://localhost:3000
+```
+
+Without an API key the app still runs: the 9 test cases use their stored readings (labelled on screen as
+"Stored test reading"), and any other file is treated as unreadable instead of being guessed.
 
 All companies, PANs, GSTINs and account numbers in this repo are fictional. Specimen documents are stamped "SPECIMEN - TEST DATA".

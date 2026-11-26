@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Caching is off on purpose: every run changes the data, so pages must always read fresh history.
   turbopack: {
     rules: {
       "*.css": {
