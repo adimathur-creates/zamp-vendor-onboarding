@@ -26,3 +26,6 @@ One line per decision: what I chose, and why. This becomes the demo narration an
 | 20 | A reviewer can change any outcome, but only with a written reason, and both are kept | Humans must be able to overrule the system, and every overrule needs to be auditable. Overrides are also the main signal for tuning the rules |
 | 21 | Turned off the framework's new page caching | Every run changes the data, so pages must always read fresh history. Caching would show stale dashboards |
 | 22 | Fixed: "Vendor resubmits" from a result screen showed the old result | Found by clicking through the full loop in a browser. The form now always starts fresh for a resubmission |
+| 23 | Each document is saved as its own database row, not inside the run record | Found while moving to Supabase: the 3 documents are read at the same time, and saving each into the whole run let one overwrite another. Tested with 5 rounds of parallel uploads, all 3 documents kept every time |
+| 24 | The Supabase tables are locked: row level security on, no access rules, no grants to public roles | Only the app's server, using a secret key kept in hosting settings, can read or write. Nobody can query vendor data from a browser |
+| 25 | Added /api/health | After deploying, one link confirms how documents are read and that the database answers, without showing keys or data |

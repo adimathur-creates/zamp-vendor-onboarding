@@ -36,7 +36,7 @@ npm run report -- --detail   # the same, with every flagged check's evidence
 - [x] Web app: submit, live run view, decision card, vendor email, reviewer override, resubmission loop, dashboard, How it works
 - [x] 26/26 tests passing; 9/9 cases pass end to end through the live API
 - [ ] Real Claude reading switched on (needs `ANTHROPIC_API_KEY`)
-- [ ] Run history in Supabase, so it survives on the hosted link
+- [x] Run history in Supabase (tables `vo_runs`, `vo_documents`, locked to the server)
 - [ ] Deployed link
 
 ## Run the app locally
@@ -50,3 +50,12 @@ Without an API key the app still runs: the 9 test cases use their stored reading
 "Stored test reading"), and any other file is treated as unreadable instead of being guessed.
 
 All companies, PANs, GSTINs and account numbers in this repo are fictional. Specimen documents are stamped "SPECIMEN - TEST DATA".
+
+## Deploy (Vercel)
+
+1. Import this GitHub repo at vercel.com/new. Framework: Next.js (detected). No build settings to change.
+2. Add three environment variables before the first deploy:
+   - `ANTHROPIC_API_KEY`: from console.anthropic.com
+   - `SUPABASE_URL`: `https://fbwfxbubrxpbfzwmbhrk.supabase.co`
+   - `SUPABASE_SECRET_KEY`: Supabase dashboard → Project Settings → API Keys → a secret key (`sb_secret_…`)
+3. Deploy, then open `/api/health`. It should say `Claude` for reading and `Supabase` for storage.
