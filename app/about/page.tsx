@@ -4,7 +4,7 @@
 import { loadCases, loadReference } from "@/lib/cases";
 import { evaluate } from "@/lib/decide";
 import { RULES_VERSION, NAME_MATCH, MIN_EXTRACTION_CONFIDENCE } from "@/lib/config";
-import { EXTRACTION_MODEL } from "@/lib/extract";
+import { pickReader } from "@/lib/extract";
 import { Card, StatusBadge } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +27,7 @@ const RULES: [string, string, string][] = [
 ];
 
 export default function About() {
+  const model = pickReader()?.model ?? "an AI vision model";
   const ref = loadReference();
   const report = loadCases().map((c) => ({ c, d: evaluate({ submission: c.submission, extraction: c.extraction, ref }) }));
   const passed = report.filter((r) => r.d.status === r.c.expected).length;
@@ -41,7 +42,7 @@ export default function About() {
           asks a person when it should.
         </p>
         <ul className="mt-3 list-disc space-y-1 pl-5">
-          <li><b>AI does two jobs only:</b> reads each document (type, fields, confidence) with {EXTRACTION_MODEL}, and the drafts are templates a person sends.</li>
+          <li><b>AI does two jobs only:</b> reads each document (type, fields, confidence) with {model}. Vendor emails are templates a person sends.</li>
           <li><b>14 written rules make every decision.</b> Same input, same answer, and every outcome traces to a rule.</li>
           <li><b>The model never sees the form, the rules or the decision,</b> so text inside a document can&apos;t talk it into approving anything.</li>
           <li><b>Unclear means ask, never guess.</b> A blurry scan goes back to the vendor; a judgment call goes to a person.</li>
@@ -110,6 +111,7 @@ export default function About() {
           <li>Watchlist and blocked list → a sanctions screening API and the customer&apos;s own offboarding list.</li>
           <li>Bank details → a penny-drop account verification check.</li>
           <li>Emails are drafted, never sent automatically.</li>
+          <li>Document reading uses Gemini&apos;s free tier, which Google may use to improve its products. Fine for fictional test data; a real customer would use a paid tier where it doesn&apos;t.</li>
         </ul>
         <p className="mt-2 text-xs text-zinc-500">All companies, PANs, GSTINs, accounts and documents here are fictional test data.</p>
       </section>

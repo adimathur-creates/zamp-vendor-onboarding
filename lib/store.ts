@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Decision, DocSlot, ExtractedDoc, Status, Submission } from "./types";
 
-export type ReadingSource = "claude" | "stored_test_reading" | "unavailable";
+export type ReadingSource = "ai" | "stored_test_reading" | "unavailable";
 
 export interface DocRecord extends ExtractedDoc {
   fileName: string;
@@ -24,6 +24,7 @@ export interface DocRecord extends ExtractedDoc {
   source: ReadingSource;
   durationMs: number;
   error?: string;
+  model?: string; // which AI model read it, when source is "ai"
 }
 
 export interface Override {

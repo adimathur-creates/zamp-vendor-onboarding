@@ -103,7 +103,7 @@ Thresholds live in `lib/config.ts`. They are assumptions that a real customer wo
 - Keep every rule in `lib/checks.ts`. A reviewer should be able to open one file and read them all.
 - Every check returns evidence a non-technical person can read, with the actual values compared.
 - No randomness in decisions. Same input, same output.
-- AI calls: fixed model (`claude-sonnet-5-5`), strict JSON schema output, the answer re-checked against the schema in code, 20-second timeout, one retry.
+- AI calls: Gemini (free tier) or Claude, picked by which key is set; strict JSON schema output, the answer re-checked against the schema in code, 20-second timeout, one retry.
   (This API version has no temperature setting. Repeatability comes from the schema and from the rules never depending on the model's wording.)
   If extraction still fails, mark the document unreadable (C03 → vendor). Never crash.
 - Never put API keys in code or in the repo.

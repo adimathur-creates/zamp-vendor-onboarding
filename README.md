@@ -35,14 +35,14 @@ npm run report -- --detail   # the same, with every flagged check's evidence
 - [x] AI document reading (Claude API, strict JSON schema, timeout, retry, safe fallback), tested with a fake client
 - [x] Web app: submit, live run view, decision card, vendor email, reviewer override, resubmission loop, dashboard, How it works
 - [x] 26/26 tests passing; 9/9 cases pass end to end through the live API
-- [ ] Real Claude reading switched on (needs `ANTHROPIC_API_KEY`)
+- [ ] Real AI reading switched on (needs `GEMINI_API_KEY`, free, or `ANTHROPIC_API_KEY`)
 - [x] Run history in Supabase (tables `vo_runs`, `vo_documents`, locked to the server)
 - [ ] Deployed link
 
 ## Run the app locally
 
 ```bash
-cp .env.example .env.local   # then paste your Claude API key into .env.local
+cp .env.example .env.local   # then paste your free Gemini key into .env.local
 npm run dev                  # open http://localhost:3000
 ```
 
@@ -55,7 +55,7 @@ All companies, PANs, GSTINs and account numbers in this repo are fictional. Spec
 
 1. Import this GitHub repo at vercel.com/new. Framework: Next.js (detected). No build settings to change.
 2. Add three environment variables before the first deploy:
-   - `ANTHROPIC_API_KEY`: from console.anthropic.com
+   - `GEMINI_API_KEY`: free, from aistudio.google.com (or `ANTHROPIC_API_KEY` from console.anthropic.com)
    - `SUPABASE_URL`: `https://fbwfxbubrxpbfzwmbhrk.supabase.co`
    - `SUPABASE_SECRET_KEY`: Supabase dashboard → Project Settings → API Keys → a secret key (`sb_secret_…`)
-3. Deploy, then open `/api/health`. It should say `Claude` for reading and `Supabase` for storage.
+3. Deploy, then open `/api/health`. It should name the AI model, say `ok` for the model check, and `Supabase` for storage.

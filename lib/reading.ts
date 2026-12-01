@@ -1,6 +1,6 @@
 // Decides HOW a document gets read, and says so honestly on screen.
 //
-//   API key present          -> Claude reads the file.
+//   AI key present           -> the model (Gemini or Claude) reads the file.
 //   No key, known test file  -> use the stored reading for that exact specimen file (matched by its hash),
 //                               labelled "stored test reading" in the UI. Lets the demo run without a key.
 //   No key, any other file   -> "unavailable": treated as unreadable, the vendor is asked to re-upload.
@@ -9,7 +9,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { extractDocument, hasApiKey, makeClient } from "./extract";
+import { extractDocument, pickReader } from "./extract";
 import { loadCases } from "./cases";
 import type { DocSlot, ExtractedDoc } from "./types";
 import type { DocRecord } from "./store";
@@ -37,14 +37,15 @@ export async function readDocument(slot: DocSlot, buf: Buffer, mediaType: string
   const start = Date.now();
   const meta = { fileName, fileSize: buf.length, fileHash: sha256(buf) };
 
-  if (hasApiKey()) {
-    const r = await extractDocument(makeClient(), slot, { base64: buf.toString("base64"), mediaType });
-    return { ...r, ...meta, source: "claude", durationMs: Date.now() - start };
+  const reader = pickReader();
+  if (reader) {
+    const r = await extractDocument(reader, slot, { base64: buf.toString("base64"), mediaType });
+    return { ...r, ...meta, source: "ai", durationMs: Date.now() - start };
   }
   const stored = specimens().get(`${slot}:${meta.fileHash}`);
   if (stored) return { ...stored, slot, ...meta, source: "stored_test_reading", durationMs: Date.now() - start };
   return {
     slot, detectedType: "unknown", confidence: 0, fields: {}, ...meta, source: "unavailable", durationMs: Date.now() - start,
-    error: "AI reading isn't switched on in this environment (no API key), and this isn't one of the stored test files.",
+    error: "AI reading isn't switched on here (no GEMINI_API_KEY or ANTHROPIC_API_KEY), and this isn't one of the stored test files.",
   };
 }

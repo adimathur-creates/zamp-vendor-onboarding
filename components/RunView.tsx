@@ -24,10 +24,11 @@ const STAGES: { stage: Stage; title: string; what: string }[] = [
 ];
 
 const SOURCE_LABEL: Record<DocRecord["source"], string> = {
-  claude: "Read by Claude",
+  ai: "Read by AI",
   stored_test_reading: "Stored test reading (no API key here)",
   unavailable: "Not read: AI reading switched off",
 };
+const sourceLabel = (d: DocRecord) => (d.source === "ai" && d.model ? `Read by ${d.model}` : SOURCE_LABEL[d.source]);
 
 const RIGHT_TYPES: Record<DocSlot, string[]> = {
   gst_certificate: ["gst_certificate"],
@@ -87,7 +88,7 @@ function DocDetail({ d }: { d: DocRecord }) {
   return (
     <div className="space-y-1">
       <p><span className="text-zinc-500">File:</span> {d.fileName} · {(d.fileSize / 1024).toFixed(0)} KB · sha256 {d.fileHash.slice(0, 12)}…</p>
-      <p><span className="text-zinc-500">Source:</span> {SOURCE_LABEL[d.source]}</p>
+      <p><span className="text-zinc-500">Source:</span> {sourceLabel(d)}</p>
       <p><span className="text-zinc-500">Looks like:</span> {d.detectedType.replace(/_/g, " ")} · confidence {Math.round(d.confidence * 100)}%</p>
       {Object.keys(d.fields).length > 0 && (
         <table className="mt-1">
@@ -112,7 +113,7 @@ export function RunTimeline({ submission, docs, decision, revealed }: { submissi
         {(Object.keys(SLOT_TITLE) as DocSlot[]).map((slot) => {
           const d = docs[slot];
           return (
-            <Step key={slot} state={docState(d)} title={SLOT_TITLE[slot]} sub={typeof d === "object" ? `${d.fileName} · ${SOURCE_LABEL[d.source]} · ${Math.round(d.confidence * 100)}% confidence` : d === "running" ? "AI is reading the document…" : "AI reads the document: type, fields, confidence"} ms={typeof d === "object" ? d.durationMs : undefined} defaultOpen={typeof d === "object" && d.confidence < 0.75}>
+            <Step key={slot} state={docState(d)} title={SLOT_TITLE[slot]} sub={typeof d === "object" ? `${d.fileName} · ${sourceLabel(d)} · ${Math.round(d.confidence * 100)}% confidence` : d === "running" ? "AI is reading the document…" : "AI reads the document: type, fields, confidence"} ms={typeof d === "object" ? d.durationMs : undefined} defaultOpen={typeof d === "object" && d.confidence < 0.75}>
               {typeof d === "object" && <DocDetail d={d} />}
             </Step>
           );
