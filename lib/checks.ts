@@ -229,7 +229,7 @@ export function c12Registry(ctx: Context): CheckResult {
     return { id: "C12", stage: "risk", label: L, outcome: "skipped", evidence: "Not looked up, because the GSTIN format is invalid (see C05). The vendor fixes it first." };
   const rec = ctx.ref.gstRegistry.find((r) => r.gstin === g);
   if (!rec)
-    return { id: "C12", stage: "risk", label: L, outcome: "review", evidence: `GSTIN ${g} was not found in the registry. "Not found" means "couldn't verify", not fraud, so a person checks it.` };
+    return { id: "C12", stage: "risk", label: L, outcome: "review", evidence: `GSTIN ${g} has a valid format and check digit, but it isn't in this demo's registry, which only holds the ${ctx.ref.gstRegistry.length} test vendors. In production this step calls the GST portal. "Not found" means "couldn't verify", not fraud, so a person checks it.` };
   if (rec.status !== "active")
     return { id: "C12", stage: "risk", label: L, outcome: "reject", evidence: `GSTIN ${g} is ${rec.status.toUpperCase()} in the registry. A business with a ${rec.status} GST registration can't be paid as a GST-registered vendor.` };
   // For a proprietorship, GST's "legal name" is the owner's name and the shop name is the "trade name",

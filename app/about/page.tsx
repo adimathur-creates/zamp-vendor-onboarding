@@ -107,7 +107,7 @@ export default function About() {
       <section>
         <h2 className="text-lg font-semibold text-zinc-900">What&apos;s simulated, and what it would connect to</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>GST registry ({ref.gstRegistry.length} records) → the GST portal API.</li>
+          <li>GST registry ({ref.gstRegistry.length} records) → the GST portal API. Uploading your own vendor&apos;s documents works, but their GSTIN won&apos;t be in this demo registry, so the run ends in &quot;Pending · review&quot; with that reason shown. That is the intended behaviour: an unverified GSTIN goes to a person.</li>
           <li>Vendor master ({ref.vendorMaster.length} vendors) → the customer&apos;s ERP.</li>
           <li>Watchlist and blocked list → a sanctions screening API and the customer&apos;s own offboarding list.</li>
           <li>Bank details → a penny-drop account verification check.</li>
