@@ -122,8 +122,48 @@ export function claudeReader(client: ModelClient): Reader {
 
 // ---------------------------------------------------------------- Gemini (REST, no extra library)
 
-// Tried after the configured model, in order, when it is retired (404), busy (429/5xx) or times out.
-export const GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-flash-latest"];
+// Tried after the configured model when it is retired (404), busy (429/5xx) or slow. Google renames models often,
+// so the real list comes from Google itself (discoverGeminiModels); these are only used if discovery fails.
+export const GEMINI_FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
+const MAX_MODELS_PER_DOC = 4; // 4 x 15 s fits inside one 60 s request
+
+/** A model name that can read documents: Flash or Flash-Lite, not image/audio/embedding/live variants. */
+export const isReadingModel = (name: string) => /flash/i.test(name) && !/image|tts|audio|live|embed|vision|exp|thinking/i.test(name);
+
+/**
+ * Order: the configured model, then other Flash models newest first, then Flash-Lite models newest first.
+ * Flash-Lite is less accurate but far less often overloaded, so it is the safety net.
+ */
+export function orderModels(configured: string, available: string[]): string[] {
+  const version = (n: string) => parseFloat(n.match(/(\d+(?:\.\d+)?)/)?.[1] ?? "0");
+  const byNewest = (a: string, b: string) => version(b) - version(a) || a.localeCompare(b);
+  const usable = [...new Set(available.filter(isReadingModel))];
+  const flash = usable.filter((m) => !/lite/i.test(m)).sort(byNewest);
+  const lite = usable.filter((m) => /lite/i.test(m)).sort(byNewest);
+  return [...new Set([configured, ...flash, ...lite])];
+}
+
+let discovered: { at: number; models: string[] } | undefined;
+/** Asks Google which models this key can call for generateContent. Cached for 10 minutes. */
+export async function discoverGeminiModels(apiKey: string, fetchFn: typeof fetch = fetch): Promise<string[]> {
+  if (discovered && Date.now() - discovered.at < 600_000) return discovered.models;
+  try {
+    const res = await fetchFn("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
+      headers: { "x-goog-api-key": apiKey },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return [];
+    const body = (await res.json()) as { models?: { name: string; supportedGenerationMethods?: string[] }[] };
+    const models = (body.models ?? [])
+      .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
+      .map((m) => m.name.replace(/^models\//, ""));
+    discovered = { at: Date.now(), models };
+    return models;
+  } catch {
+    return [];
+  }
+}
+export const resetModelDiscovery = () => { discovered = undefined; };
 
 type GeminiBody = { candidates?: { content?: { parts?: { text?: string }[] } }[]; error?: { message?: string; status?: string } };
 
@@ -134,7 +174,7 @@ type GeminiBody = { candidates?: { content?: { parts?: { text?: string }[] } }[]
  *   - every model busy                                        -> TransientAIError: the run waits for a retry, the vendor is not blamed
  */
 export function geminiReader(apiKey: string, model = GEMINI_MODEL, fetchFn: typeof fetch = fetch): Reader {
-  const all = [model, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== model)];
+  let all: string[] | undefined;
   let preferred: string | undefined;
   let schemaRejected = false;
 
@@ -158,8 +198,12 @@ export function geminiReader(apiKey: string, model = GEMINI_MODEL, fetchFn: type
   const reader: Reader = {
     model,
     async read(file) {
-      // Start with the model that last worked, then the rest.
-      const order = preferred ? [preferred, ...all.filter((m) => m !== preferred)] : all;
+      if (!all) {
+        const found = await discoverGeminiModels(apiKey, fetchFn);
+        all = found.length ? orderModels(model, found) : [model, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== model)];
+      }
+      // Start with the model that last worked, then the rest, at most MAX_MODELS_PER_DOC per document.
+      const order = (preferred ? [preferred, ...all.filter((m) => m !== preferred)] : all).slice(0, MAX_MODELS_PER_DOC);
       const problems: string[] = [];
       for (const m of order) {
         try {
@@ -231,6 +275,13 @@ export function pickReader(): Reader | null {
 }
 
 /** For /api/health: asks Google whether the configured Gemini model exists (a metadata lookup, uses no quota). */
+export async function geminiModelPlan(fetchFn: typeof fetch = fetch): Promise<string[]> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return [];
+  const found = await discoverGeminiModels(key, fetchFn);
+  return (found.length ? orderModels(GEMINI_MODEL, found) : [GEMINI_MODEL, ...GEMINI_FALLBACK_MODELS]).slice(0, 8);
+}
+
 export async function checkGeminiModel(fetchFn: typeof fetch = fetch): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return "not using Gemini";

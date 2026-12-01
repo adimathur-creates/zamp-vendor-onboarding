@@ -2,7 +2,8 @@
 // These prove the failure handling without paying for or waiting on a real model.
 
 import { describe, expect, it } from "vitest";
-import { claudeReader, extractDocument, geminiReader, type ModelClient } from "../lib/extract";
+import { beforeEach } from "vitest";
+import { claudeReader, extractDocument, geminiReader, orderModels, resetModelDiscovery, type ModelClient } from "../lib/extract";
 
 const good = {
   detectedType: "cancelled_cheque",
@@ -16,6 +17,7 @@ const claudeSays = (obj: unknown): ModelClient => ({ messages: { create: async (
 function fakeGemini(answers: Array<{ status: number; body: unknown }>) {
   const sent: { url: string; body: Record<string, unknown>; headers: Record<string, string> }[] = [];
   const fn = (async (url: string, init: RequestInit) => {
+    if (!init.method) return new Response("{}", { status: 404 }); // model-list lookup: pretend discovery is unavailable
     sent.push({ url, body: JSON.parse(String(init.body)), headers: init.headers as Record<string, string> });
     const a = answers.shift() ?? { status: 500, body: {} };
     return new Response(JSON.stringify(a.body), { status: a.status });
@@ -66,6 +68,7 @@ describe("AI document reading (Claude)", () => {
 });
 
 describe("AI document reading (Gemini)", () => {
+  beforeEach(() => resetModelDiscovery());
   it("sends the document, instructions and schema, and reads the answer", async () => {
     const g = fakeGemini([geminiOk(good)]);
     const d = await extractDocument(geminiReader("test-key", "gemini-test", g.fn), "bank_proof", pdf);
@@ -82,7 +85,7 @@ describe("AI document reading (Gemini)", () => {
     const busy = { status: 503, body: { error: { status: "UNAVAILABLE", message: "This model is currently experiencing high demand." } } };
     const g = fakeGemini([busy, busy, busy]);
     const d = await extractDocument(geminiReader("k", "gemini-3.7-flash", g.fn), "pan_proof", pdf);
-    expect(g.sent.map((x) => x.url.split("/models/")[1].split(":")[0])).toEqual(["gemini-3.7-flash", "gemini-2.5-flash", "gemini-flash-latest"]);
+    expect(g.sent.map((x) => x.url.split("/models/")[1].split(":")[0])).toEqual(["gemini-3.7-flash", "gemini-flash-lite-latest", "gemini-flash-latest"]);
     expect(d.unavailable).toBe(true);
     expect(d.error).toMatch(/busy or unavailable/);
   });
@@ -91,7 +94,7 @@ describe("AI document reading (Gemini)", () => {
     const g = fakeGemini([{ status: 429, body: { error: { status: "RESOURCE_EXHAUSTED" } } }, geminiOk(good)]);
     const d = await extractDocument(geminiReader("k", "gemini-3.7-flash", g.fn), "bank_proof", pdf);
     expect(d.confidence).toBe(0.94);
-    expect(d.model).toBe("gemini-2.5-flash");
+    expect(d.model).toBe("gemini-flash-lite-latest");
   });
 
   it("a timeout on one model moves on to the next", async () => {
@@ -115,8 +118,8 @@ describe("AI document reading (Gemini)", () => {
     const r = geminiReader("k", "gemini-old", g.fn);
     const d = await extractDocument(r, "bank_proof", pdf);
     expect(d.confidence).toBe(0.94);
-    expect(g.sent[1].url).toContain("/models/gemini-2.5-flash:");
-    expect(d.model).toBe("gemini-2.5-flash");
+    expect(g.sent[1].url).toContain("/models/gemini-flash-lite-latest:");
+    expect(d.model).toBe("gemini-flash-lite-latest");
   });
 
   it("asks again without the schema if Google rejects the schema (400)", async () => {
@@ -143,5 +146,28 @@ describe("AI document reading (Gemini)", () => {
     const d = await extractDocument(geminiReader("k", "m", g.fn), "bank_proof", pdf);
     expect(d.unavailable).toBeUndefined();
     expect(d.confidence).toBe(0);
+  });
+
+  it("uses the models Google says are available, Flash first, Flash-Lite as the safety net", () => {
+    const available = ["gemini-2.0-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite", "gemini-3.7-flash-image", "text-embedding-004", "gemini-3.1-flash-lite", "gemini-3.7-pro"];
+    expect(orderModels("gemini-3.7-flash", available)).toEqual(["gemini-3.7-flash", "gemini-2.0-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]);
+  });
+
+  it("discovers models from Google and falls through busy ones to a Flash-Lite model", async () => {
+    const calls: string[] = [];
+    const fn = (async (url: string, init: RequestInit) => {
+      if (!init.method) return new Response(JSON.stringify({ models: [
+        { name: "models/gemini-3.7-flash", supportedGenerationMethods: ["generateContent"] },
+        { name: "models/gemini-3.5-flash-lite", supportedGenerationMethods: ["generateContent"] },
+      ] }), { status: 200 });
+      const m = url.split("/models/")[1].split(":")[0];
+      calls.push(m);
+      if (m === "gemini-3.7-flash") return new Response(JSON.stringify({ error: { status: "UNAVAILABLE" } }), { status: 503 });
+      return new Response(JSON.stringify(geminiOk(good).body), { status: 200 });
+    }) as unknown as typeof fetch;
+    const d = await extractDocument(geminiReader("k", "gemini-3.7-flash", fn), "bank_proof", pdf);
+    expect(calls).toEqual(["gemini-3.7-flash", "gemini-3.5-flash-lite"]);
+    expect(d.model).toBe("gemini-3.5-flash-lite");
+    expect(d.confidence).toBe(0.94);
   });
 });
