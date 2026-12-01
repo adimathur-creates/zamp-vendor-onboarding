@@ -1,10 +1,11 @@
 // Open /api/health after deploying: it says how documents are read and where runs are saved,
 // and proves the database answers. Shows no keys or data.
 import { listRuns, storageMode } from "@/lib/store";
-import { checkGeminiModel, geminiModelPlan, pickReader } from "@/lib/extract";
+import { checkGeminiModel, geminiModelPlan, pickReader, probeGeminiModels } from "@/lib/extract";
 import { RULES_VERSION } from "@/lib/config";
 
-export async function GET() {
+export async function GET(req: Request) {
+  const probe = new URL(req.url).searchParams.get("probe") === "1";
   let storage = "ok";
   try {
     await listRuns(1);
@@ -19,5 +20,6 @@ export async function GET() {
     storage: storageMode() === "supabase" ? "Supabase" : "local files (not kept on a hosted link)",
     storageCheck: storage,
     rulesVersion: RULES_VERSION,
+    ...(probe ? { probe: await probeGeminiModels() } : {}),
   });
 }

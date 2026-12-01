@@ -150,7 +150,7 @@ describe("AI document reading (Gemini)", () => {
 
   it("uses the models Google says are available, Flash first, Flash-Lite as the safety net", () => {
     const available = ["gemini-2.0-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite", "gemini-3.7-flash-image", "text-embedding-004", "gemini-3.1-flash-lite", "gemini-3.7-pro"];
-    expect(orderModels("gemini-3.7-flash", available)).toEqual(["gemini-3.7-flash", "gemini-2.0-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]);
+    expect(orderModels("gemini-3.7-flash", available)).toEqual(["gemini-3.7-flash", "gemini-3.5-flash-lite", "gemini-2.0-flash", "gemini-3.1-flash-lite"]);
   });
 
   it("discovers models from Google and falls through busy ones to a Flash-Lite model", async () => {

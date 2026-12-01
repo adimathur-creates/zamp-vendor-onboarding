@@ -21,7 +21,7 @@ import type { DocSlot, DocType, ExtractedDoc } from "./types";
 export const CLAUDE_MODEL = "claude-sonnet-5-5";
 // Gemini model names change often. Override with GEMINI_MODEL if Google renames it.
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.7-flash";
-const TIMEOUT_MS = 15_000; // per model call; several fallbacks must fit inside one 60 s request
+const TIMEOUT_MS = 10_000; // per model call; a 1-page document reads in 2-5 s when capacity exists, and 5 tries must fit in 60 s
 
 export const SUPPORTED_MEDIA = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
 export type SupportedMedia = (typeof SUPPORTED_MEDIA)[number];
@@ -125,7 +125,7 @@ export function claudeReader(client: ModelClient): Reader {
 // Tried after the configured model when it is retired (404), busy (429/5xx) or slow. Google renames models often,
 // so the real list comes from Google itself (discoverGeminiModels); these are only used if discovery fails.
 export const GEMINI_FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
-const MAX_MODELS_PER_DOC = 4; // 4 x 15 s fits inside one 60 s request
+const MAX_MODELS_PER_DOC = 5; // 5 x 10 s fits inside one 60 s request
 
 /** A model name that can read documents: Flash or Flash-Lite, not image/audio/embedding/live variants. */
 export const isReadingModel = (name: string) => /flash/i.test(name) && !/image|tts|audio|live|embed|vision|exp|thinking/i.test(name);
@@ -138,9 +138,12 @@ export function orderModels(configured: string, available: string[]): string[] {
   const version = (n: string) => parseFloat(n.match(/(\d+(?:\.\d+)?)/)?.[1] ?? "0");
   const byNewest = (a: string, b: string) => version(b) - version(a) || a.localeCompare(b);
   const usable = [...new Set(available.filter(isReadingModel))];
-  const flash = usable.filter((m) => !/lite/i.test(m)).sort(byNewest);
-  const lite = usable.filter((m) => /lite/i.test(m)).sort(byNewest);
-  return [...new Set([configured, ...flash, ...lite])];
+  const flash = usable.filter((m) => !/lite/i.test(m) && !/preview|omni/i.test(m)).sort(byNewest);
+  const lite = usable.filter((m) => /lite/i.test(m) && !/preview/i.test(m)).sort(byNewest);
+  // Interleave: configured, best Lite, next Flash, next Lite, ... so a busy Flash tier doesn't use up every attempt.
+  const out = [configured];
+  for (let i = 0; i < Math.max(flash.length, lite.length); i++) out.push(...[lite[i], flash[i]].filter(Boolean));
+  return [...new Set(out)];
 }
 
 let discovered: { at: number; models: string[] } | undefined;
@@ -296,4 +299,29 @@ export async function checkGeminiModel(fetchFn: typeof fetch = fetch): Promise<s
   } catch (e) {
     return `problem: ${e instanceof Error ? e.message : String(e)}`;
   }
+}
+
+/** For /api/health?probe=1: a tiny text request to each model in order, to see which ones answer right now. */
+export async function probeGeminiModels(fetchFn: typeof fetch = fetch): Promise<Record<string, string>> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return {};
+  const models = (await geminiModelPlan(fetchFn)).slice(0, 6);
+  const results = await Promise.all(
+    models.map(async (m) => {
+      const t = Date.now();
+      try {
+        const res = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": key },
+          signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply with the word OK." }] }] }),
+        });
+        const body = (await res.json().catch(() => ({}))) as { error?: { status?: string } };
+        return [m, res.ok ? `ok in ${Date.now() - t} ms` : `${res.status} ${body.error?.status ?? ""}`.trim()] as const;
+      } catch (e) {
+        return [m, e instanceof Error && e.name === "TimeoutError" ? "timed out (8 s)" : "error"] as const;
+      }
+    }),
+  );
+  return Object.fromEntries(results);
 }
