@@ -1,0 +1,32 @@
+{
+  "documents": [
+    {
+      "slot": "gst_certificate",
+      "detectedType": "gst_certificate",
+      "confidence": 0.97,
+      "fields": {
+        "gstin": "29AADCS7314M1ZX",
+        "legalName": "SUNRISE PACKAGING PRIVATE LIMITED"
+      }
+    },
+    {
+      "slot": "bank_proof",
+      "detectedType": "cancelled_cheque",
+      "confidence": 0.95,
+      "fields": {
+        "accountHolder": "RAKESH KUMAR",
+        "accountNumber": "452101006789",
+        "ifsc": "ICIC0004521"
+      }
+    },
+    {
+      "slot": "pan_proof",
+      "detectedType": "pan_card",
+      "confidence": 0.96,
+      "fields": {
+        "pan": "AADCS7314M",
+        "name": "SUNRISE PACKAGING PRIVATE LIMITED"
+      }
+    }
+  ]
+}
