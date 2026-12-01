@@ -2,7 +2,7 @@
 
 import type { Run } from "./store";
 import { finalStatus } from "./store-shared";
-import type { Status } from "./types";
+import type { Outcome, Status } from "./types";
 
 export interface Metrics {
   total: number;
@@ -10,7 +10,7 @@ export interface Metrics {
   straightThroughRate: number; // approved by the system with no human change, as a share of decided runs
   avgDecisionSeconds: number;
   overrides: number;
-  topReasons: { label: string; count: number }[];
+  topReasons: { label: string; count: number; outcome: Outcome }[]; // outcome: the most severe result that check gave
   resolvedLoops: number; // vendors who went pending_vendor -> approved on a resubmission
 }
 
@@ -22,10 +22,16 @@ export function computeMetrics(runs: Run[]): Metrics {
   const straight = decided.filter((r) => r.decision!.status === "approved" && !r.override).length;
   const durations = decided.filter((r) => r.completedAt).map((r) => (Date.parse(r.completedAt!) - Date.parse(r.createdAt)) / 1000);
 
-  const reasons = new Map<string, number>();
+  const SEVERITY: Outcome[] = ["vendor", "review", "reject"];
+  const reasons = new Map<string, { count: number; outcome: Outcome }>();
   for (const r of decided)
     for (const c of r.decision!.checks)
-      if (c.outcome !== "pass" && c.outcome !== "skipped") reasons.set(`${c.id} ${c.label}`, (reasons.get(`${c.id} ${c.label}`) ?? 0) + 1);
+      if (c.outcome !== "pass" && c.outcome !== "skipped") {
+        const key = `${c.id} ${c.label}`;
+        const prev = reasons.get(key);
+        const outcome = prev && SEVERITY.indexOf(prev.outcome) > SEVERITY.indexOf(c.outcome) ? prev.outcome : c.outcome;
+        reasons.set(key, { count: (prev?.count ?? 0) + 1, outcome });
+      }
 
   const resolvedLoops = decided.filter((r) => r.resubmissionOf && finalStatus(r) === "approved").length;
 
@@ -35,7 +41,7 @@ export function computeMetrics(runs: Run[]): Metrics {
     straightThroughRate: decided.length ? straight / decided.length : 0,
     avgDecisionSeconds: durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : 0,
     overrides: decided.filter((r) => r.override).length,
-    topReasons: [...reasons.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count).slice(0, 6),
+    topReasons: [...reasons.entries()].map(([label, v]) => ({ label, ...v })).sort((a, b) => b.count - a.count).slice(0, 6),
     resolvedLoops,
   };
 }

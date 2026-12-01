@@ -3,11 +3,22 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Run } from "@/lib/store";
 import type { Metrics } from "@/lib/metrics";
-import type { Status } from "@/lib/types";
+import type { Outcome, Status } from "@/lib/types";
 import { finalStatus } from "@/lib/store-shared";
 import { Card, StatusBadge, STATUS_LABEL } from "./ui";
+
+const STATUS_BAR: Record<Status, string> = {
+  approved: "bg-emerald-500",
+  pending_vendor: "bg-amber-400",
+  pending_review: "bg-orange-500",
+  rejected: "bg-rose-500",
+};
+const OUTCOME_BAR: Partial<Record<Outcome, string>> = { vendor: "bg-amber-400", review: "bg-orange-500", reject: "bg-rose-500" };
+const OUTCOME_WORD: Partial<Record<Outcome, string>> = { vendor: "sent back to vendor", review: "sent to a person", reject: "rejected" };
+const ORDER: Status[] = ["approved", "pending_vendor", "pending_review", "rejected"];
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -22,6 +33,7 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
 export default function Dashboard() {
   const [data, setData] = useState<{ runs: Run[]; metrics: Metrics }>();
   const [filter, setFilter] = useState<Status | "all">("all");
+  const router = useRouter();
   useEffect(() => { fetch("/api/runs").then((r) => r.json()).then(setData); }, []);
 
   if (!data) return <p className="text-sm text-zinc-500">Loading…</p>;
@@ -61,14 +73,30 @@ export default function Dashboard() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
         <Card className="p-5">
-          <h2 className="text-sm font-semibold">Why runs weren&apos;t approved</h2>
-          <p className="mb-3 text-xs text-zinc-500">Checks that flagged, across all runs</p>
+          <h2 className="text-sm font-semibold">Outcomes</h2>
+          <p className="mb-3 text-xs text-zinc-500">Where each decided run ended up</p>
+          <div className="flex h-2.5 overflow-hidden rounded-full bg-zinc-100">
+            {ORDER.filter((s) => m.byStatus[s] > 0).map((s) => (
+              <div key={s} className={STATUS_BAR[s]} style={{ width: `${(m.byStatus[s] / Math.max(1, m.total)) * 100}%` }} title={`${STATUS_LABEL[s]}: ${m.byStatus[s]}`} />
+            ))}
+          </div>
+          <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+            {ORDER.map((s) => (
+              <li key={s} className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-zinc-700"><span className={`h-2 w-2 rounded-full ${STATUS_BAR[s]}`} />{STATUS_LABEL[s]}</span>
+                <span className="tabular-nums text-zinc-500">{m.byStatus[s]}</span>
+              </li>
+            ))}
+          </ul>
+
+          <h2 className="mt-6 border-t border-zinc-100 pt-5 text-sm font-semibold">Why runs weren&apos;t approved</h2>
+          <p className="mb-3 text-xs text-zinc-500">Checks that flagged, across all runs. Colour shows what each one did.</p>
           {m.topReasons.length === 0 ? <p className="text-xs text-zinc-500">Nothing flagged yet.</p> : (
-            <ul className="space-y-2">
+            <ul className="space-y-2.5">
               {m.topReasons.map((r) => (
-                <li key={r.label} className="text-xs">
+                <li key={r.label} className="text-xs" title={OUTCOME_WORD[r.outcome]}>
                   <div className="flex justify-between"><span className="text-zinc-700">{r.label}</span><span className="tabular-nums text-zinc-500">{r.count}</span></div>
-                  <div className="mt-1 h-1.5 rounded-full bg-zinc-100"><div className="h-1.5 rounded-full bg-zinc-700" style={{ width: `${(r.count / maxReason) * 100}%` }} /></div>
+                  <div className="mt-1 h-1.5 rounded-full bg-zinc-100"><div className={`h-1.5 rounded-full ${OUTCOME_BAR[r.outcome] ?? "bg-zinc-700"}`} style={{ width: `${(r.count / maxReason) * 100}%` }} /></div>
                 </li>
               ))}
             </ul>
@@ -92,11 +120,11 @@ export default function Dashboard() {
             </thead>
             <tbody>
               {shown.map((r) => (
-                <tr key={r.id} className="border-t border-zinc-100 align-top">
+                <tr key={r.id} onClick={() => router.push(`/runs/${r.id}`)} className="group cursor-pointer border-t border-zinc-100 align-top transition-colors hover:bg-zinc-50">
                   <td className="py-2 pr-3"><Link href={`/runs/${r.id}`} className="font-medium text-zinc-900 hover:underline">{r.submission.legalName || "Unnamed"}</Link>{r.resubmissionOf && <span className="ml-1 text-zinc-400">(resubmission)</span>}</td>
                   <td className="py-2 pr-3"><StatusBadge status={finalStatus(r)!} />{r.override && <span className="ml-1 text-zinc-400">overridden</span>}</td>
                   <td className="py-2 pr-3 text-zinc-600">{r.decision!.reason}</td>
-                  <td className="whitespace-nowrap py-2 text-zinc-500">{new Date(r.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</td>
+                  <td className="whitespace-nowrap py-2 pr-1 text-zinc-500">{new Date(r.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}<span className="ml-2 text-zinc-300 transition-colors group-hover:text-zinc-600">→</span></td>
                 </tr>
               ))}
             </tbody>
