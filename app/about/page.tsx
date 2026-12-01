@@ -24,6 +24,7 @@ const RULES: [string, string, string][] = [
   ["C12", "GSTIN active in registry, name matches", "Cancelled → reject; not found → review"],
   ["C13", "Bank account or PAN already used by another vendor", "Review"],
   ["C14", "Watchlist name screen; blocked-PAN list", "Name hit → review; blocked PAN → reject"],
+  ["C15", "No text in any document addressed to an AI or reviewer (scans a separate word-for-word copy)", "Review"],
 ];
 
 export default function About() {
@@ -43,7 +44,7 @@ export default function About() {
         </p>
         <ul className="mt-3 list-disc space-y-1 pl-5">
           <li><b>AI does two jobs only:</b> reads each document (type, fields, confidence) with {model}. Vendor emails are templates a person sends.</li>
-          <li><b>14 written rules make every decision.</b> Same input, same answer, and every outcome traces to a rule.</li>
+          <li><b>15 written rules make every decision.</b> Same input, same answer, and every outcome traces to a rule.</li>
           <li><b>The model never sees the form, the rules or the decision,</b> so text inside a document can&apos;t talk it into approving anything.</li>
           <li><b>Unclear means ask, never guess.</b> A blurry scan goes back to the vendor; a judgment call goes to a person.</li>
         </ul>
@@ -65,7 +66,7 @@ export default function About() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-zinc-900">The 14 rules (v{RULES_VERSION})</h2>
+        <h2 className="text-lg font-semibold text-zinc-900">The 15 rules (v{RULES_VERSION})</h2>
         <table className="mt-3 w-full text-left text-xs">
           <thead className="text-zinc-500"><tr><th className="py-1 font-normal">ID</th><th className="font-normal">Check</th><th className="font-normal">If it fails</th></tr></thead>
           <tbody>{RULES.map(([id, what, then]) => <tr key={id} className="border-t border-zinc-100"><td className="py-1.5 pr-3 font-mono">{id}</td><td className="pr-3">{what}</td><td className="text-zinc-500">{then}</td></tr>)}</tbody>

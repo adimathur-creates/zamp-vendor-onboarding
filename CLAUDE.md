@@ -44,7 +44,7 @@ Precedence when several checks raise flags: `rejected` > `pending_review` > `pen
 A failed check digit is **not** a rejection. One typo breaks the check digit, so it goes back to the vendor.
 A watchlist name match is **not** a rejection. Name matches have many false positives, so a person reviews it.
 
-## The 14 checks
+## The 15 checks
 
 | ID | Check | On failure |
 | --- | --- | --- |
@@ -62,6 +62,7 @@ A watchlist name match is **not** a rejection. Name matches have many false posi
 | C12 | GSTIN found in registry, active, and legal name matches | not found → review; cancelled → **reject** |
 | C13 | Bank account or PAN already used by another vendor | review |
 | C14 | Legal name screened against the watchlist; PAN against the blocked list | name hit → review; blocked PAN → **reject** |
+| C15 | No text in any document addressed to an AI or reviewer, scanned on a separate word-for-word transcription | review |
 
 ### C11 in detail (the most important judgment call)
 

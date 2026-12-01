@@ -1,7 +1,7 @@
 "use client";
 // The vendor form, then the live run on the same screen.
 // Order of work: create the run -> read the 3 documents in parallel (each lights up when done)
-// -> run the 14 rules -> reveal the stages one by one -> decision card.
+// -> run the 15 rules -> reveal the stages one by one -> decision card.
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -243,7 +243,7 @@ export default function NewSubmission() {
       {error && <p className="text-sm text-rose-700">{error}</p>}
       <div className="flex items-center gap-4">
         <button className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800">Run onboarding checks</button>
-        <span className="text-xs text-zinc-500">AI reads the documents. 14 written rules decide.</span>
+        <span className="text-xs text-zinc-500">AI reads the documents. 15 written rules decide.</span>
       </div>
     </form>
   );

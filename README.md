@@ -19,7 +19,7 @@ npm run report -- --detail   # the same, with every flagged check's evidence
 
 | File | What it is |
 | --- | --- |
-| `CLAUDE.md` | The spec. Inputs, the 14 checks, the decision table, the test cases |
+| `CLAUDE.md` | The spec. Inputs, the 15 checks, the decision table, the test cases |
 | `DECISIONS.md` | Every design choice and the reason for it |
 | `lib/checks.ts` | **All the rules, in one file** |
 | `lib/decide.ts` | The decision table: most severe outcome wins |

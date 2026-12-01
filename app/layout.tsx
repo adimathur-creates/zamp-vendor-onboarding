@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Vendor Onboarding — AI reads, rules decide",
-  description: "A working vendor onboarding process: AI reads the documents, 14 written rules make the decision.",
+  description: "A working vendor onboarding process: AI reads the documents, 15 written rules make the decision.",
 };
 
 const nav = [

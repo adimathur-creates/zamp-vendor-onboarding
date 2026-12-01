@@ -11,13 +11,23 @@ const good = {
   fields: { gstin: "", legalName: "", accountHolder: " NORTHWIND LOGISTICS PVT LTD ", accountNumber: "50200012345678", ifsc: "HDFC0001234", pan: "", name: "" },
 };
 const pdf = { base64: "JVBERi0=", mediaType: "application/pdf" };
-const claudeSays = (obj: unknown): ModelClient => ({ messages: { create: async () => ({ content: [{ type: "text", text: JSON.stringify(obj) }] }) } });
+const isTranscribe = (system: unknown) => String(system).includes("copy text");
+const transcriptReply = { content: [{ type: "text", text: JSON.stringify({ text: "SPECIMEN BANK LTD A/c Holder: NORTHWIND LOGISTICS PVT LTD" }) }] };
+const claudeSays = (obj: unknown): ModelClient => ({
+  messages: { create: async (p) => (isTranscribe(p.system) ? transcriptReply : { content: [{ type: "text", text: JSON.stringify(obj) }] }) },
+});
+/** Wraps a fake so the transcription job gets a normal answer and only the extraction job sees the fake's behaviour. */
+const onlyExtract = (create: ModelClient["messages"]["create"]): ModelClient => ({
+  messages: { create: async (p, o) => (isTranscribe(p.system) ? transcriptReply : create(p, o)) },
+});
 
 /** A fake fetch that answers like the Gemini REST API, and records what it was sent. */
 function fakeGemini(answers: Array<{ status: number; body: unknown }>) {
   const sent: { url: string; body: Record<string, unknown>; headers: Record<string, string> }[] = [];
   const fn = (async (url: string, init: RequestInit) => {
     if (!init.method) return new Response("{}", { status: 404 }); // model-list lookup: pretend discovery is unavailable
+    if (String(init.body).includes("Copy all the text"))
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ text: "transcript" }) }] } }] }), { status: 200 });
     sent.push({ url, body: JSON.parse(String(init.body)), headers: init.headers as Record<string, string> });
     const a = answers.shift() ?? { status: 500, body: {} };
     return new Response(JSON.stringify(a.body), { status: a.status });
@@ -40,14 +50,14 @@ describe("AI document reading (Claude)", () => {
   });
 
   it("a provider timeout marks the document 'unavailable' (not the vendor's fault)", async () => {
-    const failing: ModelClient = { messages: { create: async () => { throw new Error("Request timed out"); } } };
+    const failing = onlyExtract(async () => { throw new Error("Request timed out"); });
     const d = await extractDocument(claudeReader(failing), "gst_certificate", pdf);
     expect(d.unavailable).toBe(true);
   });
 
   it("an API error that isn't an outage is retried once, then 'unreadable'", async () => {
     let calls = 0;
-    const failing: ModelClient = { messages: { create: async () => { calls++; throw Object.assign(new Error("bad request"), { status: 400 }); } } };
+    const failing = onlyExtract(async () => { calls++; throw Object.assign(new Error("bad request"), { status: 400 }); });
     const d = await extractDocument(claudeReader(failing), "gst_certificate", pdf);
     expect(calls).toBe(2);
     expect(d.unavailable).toBeUndefined();
@@ -55,7 +65,7 @@ describe("AI document reading (Claude)", () => {
 
   it("an unsupported file type is never sent to the model", async () => {
     let called = false;
-    const spy: ModelClient = { messages: { create: async () => { called = true; return { content: [] }; } } };
+    const spy = onlyExtract(async () => { called = true; return { content: [] }; });
     const d = await extractDocument(claudeReader(spy), "pan_proof", { base64: "x", mediaType: "application/zip" });
     expect(called).toBe(false);
     expect(d.confidence).toBe(0);
@@ -99,7 +109,10 @@ describe("AI document reading (Gemini)", () => {
 
   it("a timeout on one model moves on to the next", async () => {
     let n = 0;
-    const fn = (async () => {
+    const fn = (async (_url: string, init: RequestInit) => {
+      if (!init.method) return new Response("{}", { status: 404 });
+      if (String(init.body).includes("Copy all the text"))
+        return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ text: "t" }) }] } }] }), { status: 200 });
       if (n++ === 0) { const e = new Error("The operation was aborted due to timeout"); e.name = "TimeoutError"; throw e; }
       return new Response(JSON.stringify(geminiOk(good).body), { status: 200 });
     }) as unknown as typeof fetch;
@@ -160,6 +173,8 @@ describe("AI document reading (Gemini)", () => {
         { name: "models/gemini-3.7-flash", supportedGenerationMethods: ["generateContent"] },
         { name: "models/gemini-3.5-flash-lite", supportedGenerationMethods: ["generateContent"] },
       ] }), { status: 200 });
+      if (String(init.body).includes("Copy all the text"))
+        return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ text: "t" }) }] } }] }), { status: 200 });
       const m = url.split("/models/")[1].split(":")[0];
       calls.push(m);
       if (m === "gemini-3.7-flash") return new Response(JSON.stringify({ error: { status: "UNAVAILABLE" } }), { status: 503 });
@@ -169,5 +184,11 @@ describe("AI document reading (Gemini)", () => {
     expect(calls).toEqual(["gemini-3.7-flash", "gemini-3.5-flash-lite"]);
     expect(d.model).toBe("gemini-3.5-flash-lite");
     expect(d.confidence).toBe(0.94);
+  });
+
+  it("attaches the word-for-word transcription for rule C15", async () => {
+    const g = fakeGemini([geminiOk(good)]);
+    const d = await extractDocument(geminiReader("k", "m", g.fn), "bank_proof", pdf);
+    expect(d.rawText).toBe("transcript");
   });
 });

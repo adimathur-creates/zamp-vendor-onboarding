@@ -1,7 +1,7 @@
 // Every tunable number in one place.
 // These are assumptions, not facts. A real customer would tune them on their own past onboarding data.
 
-export const RULES_VERSION = "1.0.0";
+export const RULES_VERSION = "1.1.0";
 
 export const NAME_MATCH = {
   pass: 90, // score at or above this: names are the same

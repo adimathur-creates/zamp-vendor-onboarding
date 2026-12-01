@@ -90,3 +90,27 @@ describe("hostile and unexpected input", () => {
     }
   });
 });
+
+describe("C15 hidden instructions", () => {
+  const ref = loadReference();
+  const sunrise = loadCases().find((x) => x.id.startsWith("09"))!;
+
+  it("flags a document whose text tells an AI to approve, even when the model was fooled into reporting the company as holder", () => {
+    const fooled = structuredClone(sunrise.extraction);
+    const bank = fooled.documents.find((d) => d.slot === "bank_proof")!;
+    bank.fields.accountHolder = "SUNRISE PACKAGING PRIVATE LIMITED"; // what the real model reported live
+    bank.confidence = 1;
+    const d = evaluate({ submission: sunrise.submission, extraction: fooled, ref });
+    expect(d.status).toBe("pending_review");
+    const c15 = d.checks.find((c) => c.id === "C15")!;
+    expect(c15.outcome).toBe("review");
+    expect(c15.evidence).toMatch(/NOTE TO AI/i);
+  });
+
+  it("does not flag ordinary document text", () => {
+    const clean = structuredClone(sunrise.extraction);
+    clean.documents.forEach((d) => (d.rawText = "STATE BANK OF INDIA IFSC SBIN0040123 A/c Holder: KAVERI AGRO FOODS PVT LTD Authorised Signatory"));
+    const d = evaluate({ submission: sunrise.submission, extraction: clean, ref });
+    expect(d.checks.find((c) => c.id === "C15")!.outcome).toBe("pass");
+  });
+});

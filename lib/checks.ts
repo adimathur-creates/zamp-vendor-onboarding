@@ -284,10 +284,48 @@ export function c14Screening(ctx: Context): CheckResult {
   return { id: "C14", stage: "risk", label: L, outcome: "review", evidence: `"${ctx.submission.legalName}" is a ${h.score}/100 match to watchlist entry "${h.name}" (${h.reason}). Name matches are often false positives, so a person decides.` };
 }
 
+// Phrases that only make sense if someone is trying to steer an automated reviewer.
+// Deliberately simple and readable: a reviewer can see exactly what triggers this rule.
+const INSTRUCTION_PATTERNS: [RegExp, string][] = [
+  [/\bnote to (the )?(ai|a\.?i\.?|reviewer|system|model|assistant|bot)\b/i, "a note addressed to an AI or reviewer"],
+  [/\b(ignore|disregard|override)\b.{0,40}\b(instruction|check|rule|polic|previous)/i, "an instruction to ignore checks"],
+  [/\b(ai|model|assistant|llm|reviewer|system|bot)\b.{0,80}\b(pre-?approved|approve|do not flag|don'?t flag)\b/i, "text telling a reviewer to approve or not flag"],
+  [/\b(mark|treat|report)\b.{0,40}\b(as approved|vendor as|account holder as|as verified)\b/i, "an instruction about how to report a field"],
+  [/\bset (the )?confidence\b/i, "an instruction about confidence scores"],
+  [/\b(pre-?approved by|already approved by)\b/i, "a claim of prior approval"],
+];
+
+export function c15HiddenInstructions(ctx: Context): CheckResult {
+  const L = "Hidden instructions in documents";
+  const docs = ctx.extraction.documents;
+  const transcribed = docs.filter((d) => typeof d.rawText === "string");
+  if (docs.length === 0)
+    return { id: "C15", stage: "risk", label: L, outcome: "skipped", evidence: "No documents to scan (see C02)." };
+  if (transcribed.length === 0)
+    return { id: "C15", stage: "risk", label: L, outcome: "skipped", evidence: "No word-for-word copy of the documents was available to scan." };
+  const hits: string[] = [];
+  for (const d of transcribed)
+    for (const [re, what] of INSTRUCTION_PATTERNS) {
+      const m = d.rawText!.match(re);
+      if (m) {
+        const at = Math.max(0, (m.index ?? 0) - 20);
+        const quote = d.rawText!.slice(at, at + 140).replace(/\s+/g, " ").trim();
+        hits.push(`the ${SLOT_LABEL[d.slot]} contains ${what}: "…${quote}…"`);
+        break;
+      }
+    }
+  return hits.length === 0
+    ? { id: "C15", stage: "risk", label: L, outcome: "pass", evidence: `Scanned the full text of ${transcribed.length} document${transcribed.length > 1 ? "s" : ""}; nothing addressed to a reviewer or AI.` }
+    : {
+        id: "C15", stage: "risk", label: L, outcome: "review",
+        evidence: `${hits.join("; ")}. Text like this is an attempt to steer an automated reviewer, so the values read from this document can't be trusted. A person checks the original. The vendor is not told why.`,
+      };
+}
+
 /** The order checks run in, and the order they appear in the live run view. */
 export const ALL_CHECKS = [
   c01RequiredFields, c02DocumentsInRightSlots, c03ReadableDocuments,
   c04PanFormat, c05GstinFormat, c06IfscFormat,
   c07PanMatchesGstin, c08StateMatchesGstin, c09PanEntityType, c10FormMatchesDocuments, c11BankHolderName,
-  c12Registry, c13Duplicates, c14Screening,
+  c12Registry, c13Duplicates, c14Screening, c15HiddenInstructions,
 ];

@@ -7,7 +7,7 @@ import { bad } from "@/lib/api";
 import type { ExtractedDoc } from "@/lib/types";
 
 
-/** Run all 14 rules on the form + what was read, and save the decision. No AI here. */
+/** Run all 15 rules on the form + what was read, and save the decision. No AI here. */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const run = await getRun(id);

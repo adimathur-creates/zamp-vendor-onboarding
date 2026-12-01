@@ -42,6 +42,8 @@ export interface ExtractedDoc {
   detectedType: DocType; // what the AI thinks it actually is
   confidence: number; // 0 to 1
   fields: Record<string, string>;
+  /** Every piece of text on the page, copied word for word by a separate AI call. Used only by rule C15. */
+  rawText?: string;
 }
 
 export interface Extraction {
