@@ -137,7 +137,7 @@ export const isReadingModel = (name: string) => /flash/i.test(name) && !/image|t
 export function orderModels(configured: string, available: string[]): string[] {
   const version = (n: string) => parseFloat(n.match(/(\d+(?:\.\d+)?)/)?.[1] ?? "0");
   const byNewest = (a: string, b: string) => version(b) - version(a) || a.localeCompare(b);
-  const usable = [...new Set(available.filter(isReadingModel))];
+  const usable = [...new Set(available.filter(isReadingModel))].filter((m) => m !== configured);
   const flash = usable.filter((m) => !/lite/i.test(m) && !/preview|omni/i.test(m)).sort(byNewest);
   const lite = usable.filter((m) => /lite/i.test(m) && !/preview/i.test(m)).sort(byNewest);
   // Interleave: configured, best Lite, next Flash, next Lite, ... so a busy Flash tier doesn't use up every attempt.
