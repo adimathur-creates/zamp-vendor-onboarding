@@ -45,6 +45,7 @@ export interface Run {
   testCaseId?: string;
   resubmissionOf?: string;
   override?: Override;
+  visitor?: string; // hashed IP, only to limit how many runs one visitor can start
 }
 
 export { finalStatus } from "./store-shared";
@@ -163,6 +164,17 @@ export async function listRuns(limit = 500): Promise<Run[]> {
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, limit);
+}
+
+/** How many runs this visitor started in the last few minutes (protects the free AI quota on a public link). */
+export async function recentRunsByVisitor(visitor: string, minutes: number): Promise<number> {
+  const since = new Date(Date.now() - minutes * 60_000).toISOString();
+  const db = supabase();
+  if (db) {
+    const { count } = await db.from(RUNS).select("id", { count: "exact", head: true }).gte("created_at", since).eq("data->>visitor", visitor);
+    return count ?? 0;
+  }
+  return (await listRuns()).filter((r) => r.visitor === visitor && r.createdAt >= since).length;
 }
 
 export async function listVendorHistory(vendorKey: string): Promise<Run[]> {

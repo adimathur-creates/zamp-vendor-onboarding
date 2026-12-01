@@ -111,28 +111,63 @@ export function claudeReader(client: ModelClient): Reader {
 
 // ---------------------------------------------------------------- Gemini (REST, no extra library)
 
+// If the configured model name is retired (404), these are tried next, in order.
+export const GEMINI_FALLBACK_MODELS = ["gemini-flash-latest", "gemini-2.5-flash"];
+
+type GeminiBody = { candidates?: { content?: { parts?: { text?: string }[] } }[]; error?: { message?: string; status?: string } };
+
+/**
+ * Gemini over plain REST. Two safety nets, because a hosted demo can't be fixed mid-review:
+ *   1. Model name retired (404)        -> try the fallback models, and remember the one that worked.
+ *   2. Google rejects the schema (400) -> ask again for plain JSON without the schema;
+ *                                         our own schema check in extractDocument still guards the answer.
+ */
 export function geminiReader(apiKey: string, model = GEMINI_MODEL, fetchFn: typeof fetch = fetch): Reader {
-  return {
+  const candidates = [model, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== model)];
+  let working: string | undefined;
+  let schemaRejected = false;
+
+  async function call(m: string, file: FileInput, withSchema: boolean) {
+    const res = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: "user", parts: [{ inlineData: { mimeType: file.mediaType, data: file.base64 } }, { text: PROMPT }] }],
+        generationConfig: withSchema
+          ? { responseMimeType: "application/json", responseJsonSchema: JSON_SCHEMA }
+          : { responseMimeType: "application/json" },
+      }),
+    });
+    const body = (await res.json().catch(() => ({}))) as GeminiBody;
+    return { res, body };
+  }
+
+  const reader: Reader = {
     model,
     async read(file) {
-      const res = await fetchFn(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM }] },
-          contents: [{ role: "user", parts: [{ inlineData: { mimeType: file.mediaType, data: file.base64 } }, { text: PROMPT }] }],
-          generationConfig: { responseMimeType: "application/json", responseJsonSchema: JSON_SCHEMA },
-        }),
-      });
-      const body = (await res.json().catch(() => ({}))) as {
-        candidates?: { content?: { parts?: { text?: string }[] } }[];
-        error?: { message?: string; status?: string };
-      };
-      if (!res.ok) throw new Error(`Gemini ${res.status}${body.error?.status ? ` ${body.error.status}` : ""}: ${body.error?.message ?? "request failed"}`);
-      return body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+      const order = working ? [working] : candidates;
+      let last = "";
+      for (const m of order) {
+        let { res, body } = await call(m, file, !schemaRejected);
+        if (res.status === 400 && !schemaRejected && /schema/i.test(body.error?.message ?? "")) {
+          schemaRejected = true; // remember: don't send the schema again
+          ({ res, body } = await call(m, file, false));
+        }
+        if (res.status === 404) {
+          last = `model ${m} not found`;
+          continue; // try the next model name
+        }
+        if (!res.ok) throw new Error(`Gemini ${res.status}${body.error?.status ? ` ${body.error.status}` : ""}: ${body.error?.message ?? "request failed"}`);
+        working = m;
+        reader.model = m;
+        return body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+      }
+      throw new Error(`No Gemini model available (${last}). Set GEMINI_MODEL to a model listed in Google AI Studio.`);
     },
   };
+  return reader;
 }
 
 // ---------------------------------------------------------------- shared reading logic

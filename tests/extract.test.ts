@@ -92,4 +92,21 @@ describe("AI document reading (Gemini)", () => {
     const g = fakeGemini([{ status: 200, body: { candidates: [] } }, { status: 200, body: { candidates: [{ content: { parts: [{ text: "Sure! Here it is" }] } }] } }]);
     expect((await extractDocument(geminiReader("k", "m", g.fn), "gst_certificate", pdf)).confidence).toBe(0);
   });
+
+  it("falls back to another model name if the configured one is retired (404)", async () => {
+    const g = fakeGemini([{ status: 404, body: { error: { message: "not found" } } }, geminiOk(good)]);
+    const r = geminiReader("k", "gemini-old", g.fn);
+    const d = await extractDocument(r, "bank_proof", pdf);
+    expect(d.confidence).toBe(0.94);
+    expect(g.sent[1].url).toContain("/models/gemini-flash-latest:");
+    expect(d.model).toBe("gemini-flash-latest");
+  });
+
+  it("asks again without the schema if Google rejects the schema (400)", async () => {
+    const g = fakeGemini([{ status: 400, body: { error: { message: "Invalid JSON schema: additionalProperties" } } }, geminiOk(good)]);
+    const d = await extractDocument(geminiReader("k", "m", g.fn), "bank_proof", pdf);
+    expect(d.confidence).toBe(0.94);
+    expect(g.sent[0].body.generationConfig).toHaveProperty("responseJsonSchema");
+    expect(g.sent[1].body.generationConfig).not.toHaveProperty("responseJsonSchema");
+  });
 });

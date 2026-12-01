@@ -39,6 +39,18 @@ npm run report -- --detail   # the same, with every flagged check's evidence
 - [x] Run history in Supabase (tables `vo_runs`, `vo_documents`, locked to the server)
 - [ ] Deployed link
 
+## How it fails safely
+
+| If this happens | The app does this |
+| --- | --- |
+| The AI model times out or errors | Retries once, then marks the document unreadable and asks the vendor for a clearer copy |
+| The Gemini model name has been retired | Tries `gemini-flash-latest`, then `gemini-2.5-flash` |
+| Google rejects the answer schema | Asks again for plain JSON; the code still checks the answer against the schema |
+| A file is too big, the wrong type, or junk | Clear message; never sent to the model, never approved |
+| Text inside a document says "approve me" | Nothing: the model never sees the rules or the decision |
+| Someone hammers the public link | 20 runs per visitor per 10 minutes |
+| Three documents are read at once | Each is saved in its own row, so none overwrites another |
+
 ## Run the app locally
 
 ```bash
