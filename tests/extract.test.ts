@@ -37,12 +37,18 @@ describe("AI document reading (Claude)", () => {
     expect(d.detectedType).toBe("unknown");
   });
 
-  it("a timeout is retried once, then becomes 'unreadable'", async () => {
+  it("a provider timeout marks the document 'unavailable' (not the vendor's fault)", async () => {
+    const failing: ModelClient = { messages: { create: async () => { throw new Error("Request timed out"); } } };
+    const d = await extractDocument(claudeReader(failing), "gst_certificate", pdf);
+    expect(d.unavailable).toBe(true);
+  });
+
+  it("an API error that isn't an outage is retried once, then 'unreadable'", async () => {
     let calls = 0;
-    const failing: ModelClient = { messages: { create: async () => { calls++; throw new Error("Request timed out"); } } };
+    const failing: ModelClient = { messages: { create: async () => { calls++; throw Object.assign(new Error("bad request"), { status: 400 }); } } };
     const d = await extractDocument(claudeReader(failing), "gst_certificate", pdf);
     expect(calls).toBe(2);
-    expect(d.error).toMatch(/timed out/);
+    expect(d.unavailable).toBeUndefined();
   });
 
   it("an unsupported file type is never sent to the model", async () => {
@@ -72,20 +78,31 @@ describe("AI document reading (Gemini)", () => {
     expect(req.body.generationConfig).toMatchObject({ responseMimeType: "application/json" });
   });
 
-  it("a quota error (429) is retried once, then becomes 'unreadable' with the reason", async () => {
-    const g = fakeGemini([
-      { status: 429, body: { error: { status: "RESOURCE_EXHAUSTED", message: "Quota exceeded" } } },
-      { status: 429, body: { error: { status: "RESOURCE_EXHAUSTED", message: "Quota exceeded" } } },
-    ]);
-    const d = await extractDocument(geminiReader("k", "m", g.fn), "pan_proof", pdf);
-    expect(g.sent.length).toBe(2);
-    expect(d.confidence).toBe(0);
-    expect(d.error).toMatch(/RESOURCE_EXHAUSTED/);
+  it("when every model is busy (503, as seen live), the document is 'unavailable', not the vendor's fault", async () => {
+    const busy = { status: 503, body: { error: { status: "UNAVAILABLE", message: "This model is currently experiencing high demand." } } };
+    const g = fakeGemini([busy, busy, busy]);
+    const d = await extractDocument(geminiReader("k", "gemini-3.7-flash", g.fn), "pan_proof", pdf);
+    expect(g.sent.map((x) => x.url.split("/models/")[1].split(":")[0])).toEqual(["gemini-3.7-flash", "gemini-2.5-flash", "gemini-flash-latest"]);
+    expect(d.unavailable).toBe(true);
+    expect(d.error).toMatch(/busy or unavailable/);
   });
 
-  it("recovers when the retry succeeds", async () => {
-    const g = fakeGemini([{ status: 503, body: { error: { message: "overloaded" } } }, geminiOk(good)]);
-    expect((await extractDocument(geminiReader("k", "m", g.fn), "bank_proof", pdf)).confidence).toBe(0.94);
+  it("a busy model (429) hands over to the next model, which answers", async () => {
+    const g = fakeGemini([{ status: 429, body: { error: { status: "RESOURCE_EXHAUSTED" } } }, geminiOk(good)]);
+    const d = await extractDocument(geminiReader("k", "gemini-3.7-flash", g.fn), "bank_proof", pdf);
+    expect(d.confidence).toBe(0.94);
+    expect(d.model).toBe("gemini-2.5-flash");
+  });
+
+  it("a timeout on one model moves on to the next", async () => {
+    let n = 0;
+    const fn = (async () => {
+      if (n++ === 0) { const e = new Error("The operation was aborted due to timeout"); e.name = "TimeoutError"; throw e; }
+      return new Response(JSON.stringify(geminiOk(good).body), { status: 200 });
+    }) as unknown as typeof fetch;
+    const d = await extractDocument(geminiReader("k", "m", fn), "bank_proof", pdf);
+    expect(d.confidence).toBe(0.94);
+    expect(d.unavailable).toBeUndefined();
   });
 
   it("an empty or non-JSON answer becomes 'unreadable'", async () => {
@@ -98,8 +115,8 @@ describe("AI document reading (Gemini)", () => {
     const r = geminiReader("k", "gemini-old", g.fn);
     const d = await extractDocument(r, "bank_proof", pdf);
     expect(d.confidence).toBe(0.94);
-    expect(g.sent[1].url).toContain("/models/gemini-flash-latest:");
-    expect(d.model).toBe("gemini-flash-latest");
+    expect(g.sent[1].url).toContain("/models/gemini-2.5-flash:");
+    expect(d.model).toBe("gemini-2.5-flash");
   });
 
   it("asks again without the schema if Google rejects the schema (400)", async () => {
@@ -108,5 +125,23 @@ describe("AI document reading (Gemini)", () => {
     expect(d.confidence).toBe(0.94);
     expect(g.sent[0].body.generationConfig).toHaveProperty("responseJsonSchema");
     expect(g.sent[1].body.generationConfig).not.toHaveProperty("responseJsonSchema");
+  });
+
+  it("a refused API key (403) is our configuration problem: 'unavailable', and no other model is tried", async () => {
+    const g = fakeGemini([{ status: 403, body: { error: { status: "PERMISSION_DENIED", message: "API key not valid" } } }]);
+    const d = await extractDocument(geminiReader("bad", "m", g.fn), "bank_proof", pdf);
+    expect(g.sent.length).toBe(1);
+    expect(d.unavailable).toBe(true);
+    expect(d.error).toMatch(/GEMINI_API_KEY/);
+  });
+
+  it("a corrupt file (400) is the document's problem: the vendor is asked for a clearer copy", async () => {
+    const g = fakeGemini([
+      { status: 400, body: { error: { status: "INVALID_ARGUMENT", message: "Unable to process input image" } } },
+      { status: 400, body: { error: { status: "INVALID_ARGUMENT", message: "Unable to process input image" } } },
+    ]);
+    const d = await extractDocument(geminiReader("k", "m", g.fn), "bank_proof", pdf);
+    expect(d.unavailable).toBeUndefined();
+    expect(d.confidence).toBe(0);
   });
 });

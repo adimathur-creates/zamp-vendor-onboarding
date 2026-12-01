@@ -1,6 +1,8 @@
 // Decides HOW a document gets read, and says so honestly on screen.
 //
 //   AI key present           -> the model (Gemini or Claude) reads the file.
+//                               If the provider is down for a KNOWN test file, the stored reading is used
+//                               and labelled, so a live demo survives an outage. Any other file waits for a retry.
 //   No key, known test file  -> use the stored reading for that exact specimen file (matched by its hash),
 //                               labelled "stored test reading" in the UI. Lets the demo run without a key.
 //   No key, any other file   -> "unavailable": treated as unreadable, the vendor is asked to re-upload.
@@ -37,12 +39,17 @@ export async function readDocument(slot: DocSlot, buf: Buffer, mediaType: string
   const start = Date.now();
   const meta = { fileName, fileSize: buf.length, fileHash: sha256(buf) };
 
+  const stored = specimens().get(`${slot}:${meta.fileHash}`);
   const reader = pickReader();
   if (reader) {
     const r = await extractDocument(reader, slot, { base64: buf.toString("base64"), mediaType });
+    if (r.unavailable && stored)
+      return {
+        ...stored, slot, ...meta, source: "stored_test_reading", durationMs: Date.now() - start,
+        note: `The AI provider was unavailable (${r.error}). This is a known test file, so its stored reading was used instead.`,
+      };
     return { ...r, ...meta, source: "ai", durationMs: Date.now() - start };
   }
-  const stored = specimens().get(`${slot}:${meta.fileHash}`);
   if (stored) return { ...stored, slot, ...meta, source: "stored_test_reading", durationMs: Date.now() - start };
   return {
     slot, detectedType: "unknown", confidence: 0, fields: {}, ...meta, source: "unavailable", durationMs: Date.now() - start,

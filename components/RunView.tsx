@@ -25,7 +25,7 @@ const STAGES: { stage: Stage; title: string; what: string }[] = [
 
 const SOURCE_LABEL: Record<DocRecord["source"], string> = {
   ai: "Read by AI",
-  stored_test_reading: "Stored test reading (no API key here)",
+  stored_test_reading: "Stored reading for this known test file",
   unavailable: "Not read: AI reading switched off",
 };
 const sourceLabel = (d: DocRecord) => (d.source === "ai" && d.model ? `Read by ${d.model}` : SOURCE_LABEL[d.source]);
@@ -39,6 +39,7 @@ const RIGHT_TYPES: Record<DocSlot, string[]> = {
 function docState(d: DocState): StepState {
   if (d === undefined) return "waiting";
   if (d === "running") return "running";
+  if (d.unavailable) return "unavailable"; // the AI provider failed: not the vendor's fault
   if (d.confidence < 0.75) return "vendor"; // unreadable or unclear
   return RIGHT_TYPES[d.slot].includes(d.detectedType) ? "pass" : "vendor"; // wrong document in this slot
 }
@@ -99,7 +100,8 @@ function DocDetail({ d }: { d: DocRecord }) {
           </tbody>
         </table>
       )}
-      {d.error && <p className="text-amber-700">{d.error}</p>}
+      {d.note && <p className="text-sky-800">{d.note}</p>}
+      {d.error && <p className={d.unavailable ? "text-sky-800" : "text-amber-700"}>{d.unavailable ? `Not the vendor's fault: ${d.error}` : d.error}</p>}
     </div>
   );
 }

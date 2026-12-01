@@ -25,6 +25,8 @@ export interface DocRecord extends ExtractedDoc {
   durationMs: number;
   error?: string;
   model?: string; // which AI model read it, when source is "ai"
+  unavailable?: boolean; // the AI provider failed (busy/timeout): not the document's or the vendor's fault
+  note?: string; // shown on screen, e.g. why a stored reading was used
 }
 
 export interface Override {

@@ -50,6 +50,8 @@ export default function NewSubmission() {
   const [override, setOverride] = useState<Override>();
   const [revealed, setRevealed] = useState(0);
   const [error, setError] = useState("");
+  const [waiting, setWaiting] = useState<DocSlot[]>([]);
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     fetch("/api/cases").then((r) => r.json()).then(setCases).catch(() => {});
@@ -88,30 +90,51 @@ export default function NewSubmission() {
     if (!res.ok) { setError(run.error); setPhase("form"); return; }
     setRunId(run.id);
 
-    // Read all three documents at the same time; each step lights up as soon as its own reading finishes.
+    await readSlots(run.id, SLOTS.map((x) => x.slot));
+    await decideIfReady(run.id);
+  }
+
+  /** Read the given documents at the same time; each step lights up as soon as its own reading finishes. */
+  async function readSlots(id: string, slots: DocSlot[]): Promise<DocSlot[]> {
+    const busy: DocSlot[] = [];
     await Promise.all(
-      SLOTS.map(async ({ slot }) => {
+      slots.map(async (slot) => {
         const f = files[slot];
         if (!f) { setDocs((d) => ({ ...d, [slot]: undefined })); return; }
         setDocs((d) => ({ ...d, [slot]: "running" }));
         const body = new FormData();
         body.append("file", f);
-        const r = await fetch(`/api/runs/${run.id}/documents/${slot}`, { method: "POST", body });
-        const rec = await r.json();
+        const r = await fetch(`/api/runs/${id}/documents/${slot}`, { method: "POST", body });
+        const rec = await r.json().catch(() => ({ error: "No response from the server." }));
         if (!r.ok) {
-          setDocs((d) => ({ ...d, [slot]: { slot, detectedType: "unknown", confidence: 0, fields: {}, fileName: f.name, fileSize: f.size, fileHash: "", source: "unavailable", durationMs: 0, error: rec.error } }));
+          setDocs((d) => ({ ...d, [slot]: { slot, detectedType: "unknown", confidence: 0, fields: {}, fileName: f.name, fileSize: f.size, fileHash: "", source: "unavailable", durationMs: 0, error: rec.error, unavailable: r.status >= 500 } }));
+          if (r.status >= 500) busy.push(slot);
           return;
         }
+        if (rec.unavailable) busy.push(slot);
         setDocs((d) => ({ ...d, [slot]: rec }));
       }),
     );
+    setWaiting(busy);
+    return busy;
+  }
 
-    const ev = await fetch(`/api/runs/${run.id}/evaluate`, { method: "POST" }).then((r) => r.json());
+  async function retryBusy() {
+    setRetrying(true);
+    const still = await readSlots(runId, waiting);
+    setRetrying(false);
+    if (still.length === 0) await decideIfReady(runId);
+  }
+
+  async function decideIfReady(id: string) {
+    const r = await fetch(`/api/runs/${id}/evaluate`, { method: "POST" });
+    if (r.status === 409) return; // some documents are waiting for a retry; the retry card is showing
+    const ev = await r.json();
     setDecision(ev.run.decision);
     setMessages(ev.messages);
     // The rules run in milliseconds. The view reveals the 4 stages one by one so a person can follow them.
-    for (let i = 1; i <= 5; i++) { await new Promise((r) => setTimeout(r, 300)); setRevealed(i); }
-    window.history.replaceState(null, "", `/runs/${run.id}`);
+    for (let i = 1; i <= 5; i++) { await new Promise((res) => setTimeout(res, 300)); setRevealed(i); }
+    window.history.replaceState(null, "", `/runs/${id}`);
     setPhase("done");
   }
 
@@ -122,8 +145,17 @@ export default function NewSubmission() {
         <div className="space-y-4">
           {decision && phase === "done" ? (
             <DecisionCard runId={runId} decision={decision} messages={messages} override={override} onOverride={setOverride} />
+          ) : waiting.length > 0 && !retrying ? (
+            <Card className="space-y-3 border-sky-200 p-5">
+              <p className="text-sm font-semibold text-zinc-900">The AI reader isn&apos;t available right now</p>
+              <p className="text-xs text-zinc-600">
+                The AI model didn&apos;t read {waiting.length} document{waiting.length > 1 ? "s" : ""}, even after trying backup models.
+                Nothing has been decided, and the vendor won&apos;t be asked to re-upload: this is our outage, not their mistake.
+              </p>
+              <button type="button" onClick={retryBusy} className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white">Retry reading</button>
+            </Card>
           ) : (
-            <Card className="p-5 text-sm text-zinc-500">Reading documents and running the rules…</Card>
+            <Card className="p-5 text-sm text-zinc-500">{retrying ? "Retrying the documents that didn't get read…" : "Reading documents and running the rules…"}</Card>
           )}
           {phase === "done" && (
             <a href="/new" className="text-xs text-zinc-600 underline">Start another submission</a>

@@ -30,11 +30,12 @@ export function StatusBadge({ status, big = false }: { status: Status; big?: boo
   );
 }
 
-export type StepState = "waiting" | "running" | Outcome;
+export type StepState = "waiting" | "running" | "unavailable" | Outcome;
 
 const DOT: Record<StepState, string> = {
   waiting: "bg-zinc-200",
   running: "bg-sky-500 animate-pulse",
+  unavailable: "bg-sky-300",
   pass: "bg-emerald-500",
   vendor: "bg-amber-500",
   review: "bg-orange-500",
@@ -45,6 +46,7 @@ const DOT: Record<StepState, string> = {
 const WORD: Record<StepState, string> = {
   waiting: "Waiting",
   running: "Running…",
+  unavailable: "AI busy · retry",
   pass: "Passed",
   vendor: "Vendor to fix",
   review: "Needs review",

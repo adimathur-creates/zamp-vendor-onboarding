@@ -13,6 +13,10 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const run = await getRun(id);
   if (!run) return bad("Run not found.", 404);
   if (!run.decision) {
+    // If the AI provider failed on any document, don't decide yet: that would blame the vendor for our outage.
+    const waiting = Object.values(run.documents).filter((d) => d?.unavailable).map((d) => d!.slot);
+    if (waiting.length)
+      return Response.json({ error: "The AI reader was unavailable for some documents. Retry reading before deciding.", retry: waiting }, { status: 409 });
     const documents = Object.values(run.documents).filter(Boolean) as ExtractedDoc[];
     run.decision = evaluate({ submission: run.submission, extraction: { documents }, ref: loadReference() });
     run.rulesVersion = RULES_VERSION;

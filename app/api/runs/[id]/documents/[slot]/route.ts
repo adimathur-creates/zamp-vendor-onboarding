@@ -10,7 +10,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!SLOTS.includes(slot as DocSlot)) return bad(`Unknown document slot "${slot}".`);
   const run = await getRun(id);
   if (!run) return bad("Run not found.", 404);
-  if (run.decision) return bad("This run is already decided. Resubmit to start a new run.", 409);
+  if (run.decision) return bad("This run is already decided. Resubmit to start a new run.", 409); // a retry before deciding is allowed
 
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
