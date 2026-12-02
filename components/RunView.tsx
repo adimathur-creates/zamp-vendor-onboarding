@@ -161,7 +161,7 @@ export function DecisionCard({ runId, submission, decision, messages: systemMess
     <Card className="p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <StatusBadge status={status} big />
-        <span className="text-xs text-zinc-500">{override ? `Set by a reviewer. The system said ${STATUS_LABEL[decision.status]}.` : STATUS_HELP[status]}</span>
+        <span className="text-xs text-zinc-500">{override ? "Set by a reviewer, not the rules." : STATUS_HELP[status]}</span>
       </div>
       {override && (
         <p className="mt-3 rounded-lg bg-sky-50 p-3 text-xs text-sky-900">
