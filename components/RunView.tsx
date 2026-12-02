@@ -6,7 +6,8 @@ import { useState } from "react";
 import Link from "next/link";
 import type { CheckResult, Decision, DocSlot, Stage, Status, Submission } from "@/lib/types";
 import type { DocRecord, Override } from "@/lib/store";
-import { Card, StateDot, StateWord, StatusBadge, STATUS_HELP, worst, type StepState } from "./ui";
+import { Card, StateDot, StateWord, StatusBadge, STATUS_HELP, STATUS_LABEL, worst, type StepState } from "./ui";
+import { vendorEmail } from "@/lib/messages";
 
 export type DocState = DocRecord | "running" | undefined;
 
@@ -136,8 +137,9 @@ export function RunTimeline({ submission, docs, decision, revealed }: { submissi
   );
 }
 
-export function DecisionCard({ runId, decision, messages, override, onOverride }: {
+export function DecisionCard({ runId, submission, decision, messages: systemMessages, override, onOverride }: {
   runId: string;
+  submission: Submission;
   decision: Decision;
   messages: { email: { subject: string; body: string }; note: string } | null;
   override?: Override;
@@ -146,20 +148,27 @@ export function DecisionCard({ runId, decision, messages, override, onOverride }
   const [tab, setTab] = useState<"email" | "note">("email");
   const [copied, setCopied] = useState(false);
   const status = override?.status ?? decision.status;
+  // After a reviewer override, the vendor email must match the new outcome, and the note records who changed it.
+  const messages = systemMessages && override
+    ? {
+        email: vendorEmail(submission, { ...decision, status: override.status }),
+        note: `Outcome changed by a reviewer: ${STATUS_LABEL[decision.status]} → ${STATUS_LABEL[override.status]}. Reason: ${override.reason}\n\nOriginal system decision:\n${systemMessages.note}`,
+      }
+    : systemMessages;
   const flagged = decision.checks.filter((c) => c.outcome !== "pass" && c.outcome !== "skipped");
 
   return (
     <Card className="p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <StatusBadge status={status} big />
-        <span className="text-xs text-zinc-500">{STATUS_HELP[status]}</span>
+        <span className="text-xs text-zinc-500">{override ? `Set by a reviewer. The system said ${STATUS_LABEL[decision.status]}.` : STATUS_HELP[status]}</span>
       </div>
       {override && (
         <p className="mt-3 rounded-lg bg-sky-50 p-3 text-xs text-sky-900">
           Changed by a reviewer from <b>{decision.status.replace("_", " ")}</b>: “{override.reason}”
         </p>
       )}
-      <p className="mt-3 text-sm text-zinc-800">{decision.reason}</p>
+      <p className="mt-3 text-sm text-zinc-800">{override ? <span className="text-zinc-500">System decision: </span> : null}{decision.reason}</p>
       {flagged.length > 0 && (
         <ul className="mt-3 space-y-2 border-t border-zinc-100 pt-3">
           {flagged.map((c) => (

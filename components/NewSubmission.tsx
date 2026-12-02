@@ -144,7 +144,7 @@ export default function NewSubmission() {
         <RunTimeline submission={form} docs={docs} decision={decision} revealed={revealed} />
         <div className="space-y-4">
           {decision && phase === "done" ? (
-            <DecisionCard runId={runId} decision={decision} messages={messages} override={override} onOverride={setOverride} />
+            <DecisionCard runId={runId} submission={form} decision={decision} messages={messages} override={override} onOverride={setOverride} />
           ) : waiting.length > 0 && !retrying ? (
             <Card className="space-y-3 border-sky-200 p-5">
               <p className="text-sm font-semibold text-zinc-900">The AI reader isn&apos;t available right now</p>

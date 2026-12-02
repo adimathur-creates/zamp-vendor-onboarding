@@ -26,7 +26,7 @@ export default function RunPage({ id }: { id: string }) {
       <RunTimeline submission={run.submission} docs={run.documents} decision={run.decision} revealed={5} />
       <div className="space-y-4">
         {run.decision ? (
-          <DecisionCard runId={run.id} decision={run.decision} messages={messages} override={run.override}
+          <DecisionCard runId={run.id} submission={run.submission} decision={run.decision} messages={messages} override={run.override}
             onOverride={(o) => setData({ ...data, run: { ...run, override: o } })} />
         ) : (
           <Card className="p-5 text-sm text-zinc-500">This run was started but not finished.</Card>
